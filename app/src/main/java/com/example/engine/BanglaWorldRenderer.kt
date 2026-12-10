@@ -3206,7 +3206,8 @@ class BanglaWorldRenderer(
       val packName = afterPacks.substringBefore("/")
       val rest = afterPacks.substringAfter("/", "")
       val rel = rest.substringBefore("#")
-      val meshIdx = rest.substringAfter("#", null)?.toIntOrNull()
+      val hashPart = rest.substringAfter("#", "")
+      val meshIdx = if (hashPart.isEmpty()) null else hashPart.toIntOrNull()
       val file = AssetPackDownloader(ctx).resolveFile(packName, rel)
       if (file != null) {
         GlbStaticModel.loadFromFile(file, targetHeight = spec.refHeight, onlyMeshIndex = meshIdx)
