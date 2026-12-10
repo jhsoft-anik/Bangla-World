@@ -282,6 +282,7 @@ class BanglaWorldRenderer(
   private var policeGlbModel: GlbStaticModel? = null
   private var metroGlbFront: GlbStaticModel? = null
   private var metroGlbWagon: GlbStaticModel? = null
+  private var cityGlbModels: Map<String, GlbStaticModel> = emptyMap()
   // Lighting captured each frame so textured-GLB vehicles can be drawn with a helper.
   private var frameLightDir = floatArrayOf(0f, 1f, 0.5f)
   private var frameSunColor = floatArrayOf(1f, 1f, 1f)
@@ -822,6 +823,7 @@ class BanglaWorldRenderer(
     syncDynamicEntitiesForInstalledPacks()
     vehicleMeshes = DynamicMeshFactory.buildAllVehicleMeshes()
     glbVehicleMeshes = loadGlbVehicleMeshes()
+    cityGlbModels = loadCityGlbModels()
     vehicleDecalMeshes = StreetSignAtlas.buildVehicleDecalMeshes()
     playerMeshes = DynamicMeshFactory.buildPlayerMeshSet()
     glbModel = null
@@ -3042,6 +3044,20 @@ class BanglaWorldRenderer(
     return if (x > 450f) Vec3(580f, 0f, z.coerceIn(720f, 960f)) else Vec3(-108f, 0f, 198f)
   }
 
+  // Loads (once) every GLB city asset actually used by the current placements.
+  private fun loadCityGlbModels(): Map<String, GlbStaticModel> {
+    val ctx = context ?: return emptyMap()
+    val usedPaths = worldBuild?.glbPlacements?.map { it.assetPath }?.toSet() ?: return emptyMap()
+    val result = mutableMapOf<String, GlbStaticModel>()
+    for (spec in GlbCityCatalog.specs) {
+      if (spec.path !in usedPaths) continue
+      GlbStaticModel.loadFromAsset(ctx, spec.path, targetHeight = spec.refHeight)?.let {
+        result[spec.path] = it
+      }
+    }
+    return result
+  }
+
   // GLB vehicles replace the procedural meshes for CAR/VAN; if a GLB fails
   // to load the procedural fallback from DynamicMeshFactory is used instead.
   private fun loadGlbVehicleMeshes(): Map<VehicleType, GlbStaticModel> {
@@ -3052,8 +3068,8 @@ class BanglaWorldRenderer(
       Triple(VehicleType.CAR, "vehicles/sports_car.glb", 4.6f to 0f),
       Triple(VehicleType.VAN, "vehicles/van.glb", 5.0f to 0f),
       Triple(VehicleType.BUS, "vehicles/bus.glb", 6.9f to 0f),
-      Triple(VehicleType.MOTORBIKE, "vehicles/motorcycle.glb", 2.25f to 0f),
-      Triple(VehicleType.BICYCLE, "vehicles/bicycle.glb", 1.75f to 90f),
+      Triple(VehicleType.MOTORBIKE, "vehicles/motorcycle.glb", 2.25f to 180f),
+      Triple(VehicleType.BICYCLE, "vehicles/bicycle.glb", 1.75f to -90f),
       Triple(VehicleType.TANK, "vehicles/tank.glb", 5.6f to 0f),
       Triple(VehicleType.HELICOPTER, "vehicles/helicopter.glb", 7.0f to 0f),
       Triple(VehicleType.BOAT, "vehicles/boat.glb", 7.5f to 0f),
@@ -3254,6 +3270,23 @@ class BanglaWorldRenderer(
           GLES20.glUniformMatrix4fv(texturedShader.uModelLoc, 1, false, modelMatrix, 0)
           decal.draw(texturedShader)
         }
+      }
+      // JO Land GLB city: buildings / props / nature placed by DhakaWorldBuilder.
+      GLES20.glUniform1f(texturedShader.uEmissiveLoc, 0.02f)
+      val cityCullRange = if (graphicsQuality == GraphicsQuality.LOW) 130f else 200f
+      worldBuild?.glbPlacements?.forEach { p ->
+        if (Math3D.dist2D(playerPos.x, playerPos.z, p.x, p.z) > cityCullRange) return@forEach
+        val model = cityGlbModels[p.assetPath] ?: return@forEach
+        Matrix.setIdentityM(modelMatrix, 0)
+        Matrix.translateM(modelMatrix, 0, p.x, p.y, p.z)
+        if (abs(p.yawDeg) > 0.001f) {
+          Matrix.rotateM(modelMatrix, 0, p.yawDeg, 0f, 1f, 0f)
+        }
+        Matrix.scaleM(modelMatrix, 0, p.scale, p.scale, p.scale)
+        Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+        GLES20.glUniformMatrix4fv(texturedShader.uMvpLoc, 1, false, mvpMatrix, 0)
+        GLES20.glUniformMatrix4fv(texturedShader.uModelLoc, 1, false, modelMatrix, 0)
+        model.draw(texturedShader)
       }
       GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
       GLES20.glUseProgram(shader.programId)

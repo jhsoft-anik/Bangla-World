@@ -41,6 +41,10 @@ import kotlin.math.sqrt
 class GlbStaticModel private constructor(
   private val gpuPrimitives: List<GlbGpuStaticPrimitive>,
   private val glTextureIds: IntArray,
+  /** Normalized size in metres (after target length/height scaling). */
+  val sizeX: Float,
+  val sizeY: Float,
+  val sizeZ: Float,
 ) {
   fun draw(shader: TexturedShaderProgram) {
     if (glTextureIds.isEmpty()) return
@@ -102,6 +106,9 @@ class GlbStaticModel private constructor(
   private class PreparedStaticModel(
     val primitives: List<PreparedStaticPrimitive>,
     val textures: List<GlbCpuTexture>,
+    val sizeX: Float,
+    val sizeY: Float,
+    val sizeZ: Float,
   )
 
   companion object {
@@ -118,12 +125,13 @@ class GlbStaticModel private constructor(
     fun loadFromAsset(
       context: Context,
       assetPath: String,
-      targetLength: Float,
+      targetLength: Float = 4f,
       yawCorrectionDeg: Float = 0f,
+      targetHeight: Float? = null,
     ): GlbStaticModel? {
       return runCatching {
         val bytes = context.assets.open(assetPath).use { it.readBytes() }
-        val prepared = parseGlbBytes(bytes, targetLength, yawCorrectionDeg)
+        val prepared = parseGlbBytes(bytes, targetLength, targetHeight, yawCorrectionDeg)
         uploadToGpu(prepared)
       }.onFailure {
         Log.e(TAG, "Failed to load static GLB $assetPath", it)
@@ -216,10 +224,10 @@ class GlbStaticModel private constructor(
       }
       GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0)
       GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
-      return GlbStaticModel(gpuPrims, texIds)
+      return GlbStaticModel(gpuPrims, texIds, prepared.sizeX, prepared.sizeY, prepared.sizeZ)
     }
 
-    private fun parseGlbBytes(bytes: ByteArray, targetLength: Float, yawCorrectionDeg: Float): PreparedStaticModel {
+    private fun parseGlbBytes(bytes: ByteArray, targetLength: Float, targetHeight: Float?, yawCorrectionDeg: Float): PreparedStaticModel {
       val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
       val magic = header.getInt()
       val version = header.getInt()
@@ -535,7 +543,7 @@ class GlbStaticModel private constructor(
       val sizeX = maxX - minX
       val sizeY = maxY - minY
       val lengthAxis = if (sizeZ > 0.001f) sizeZ else maxOf(sizeX, sizeY, 0.001f)
-      val scale = targetLength / lengthAxis
+      val scale = if (targetHeight != null) targetHeight / sizeY.coerceAtLeast(0.001f) else targetLength / lengthAxis
       val centerX = (minX + maxX) * 0.5f
       val centerZ = (minZ + maxZ) * 0.5f
       for (p in preparedPrims) {
@@ -548,7 +556,13 @@ class GlbStaticModel private constructor(
         }
       }
 
-      return PreparedStaticModel(preparedPrims, cpuTextures)
+      return PreparedStaticModel(
+        preparedPrims,
+        cpuTextures,
+        sizeX = sizeX * scale,
+        sizeY = sizeY * scale,
+        sizeZ = sizeZ * scale,
+      )
     }
 
     private fun decodeScaledBitmap(bytes: ByteArray, offset: Int, length: Int, maxDim: Int): Bitmap? {
@@ -644,8 +658,8 @@ class GlbStaticModel private constructor(
       val wx = w * x; val wy = w * y; val wz = w * z
       return floatArrayOf(
         1f - 2f * (yy + zz), 2f * (xy + wz), 2f * (xz - wy), 0f,
-        2f * (xy - wz), 1f - 2f * (xx + zz), 2f * (yz - wx), 0f,
-        2f * (xz + wy), 2f * (yz + wx), 1f - 2f * (xx + yy), 0f,
+        2f * (xy - wz), 1f - 2f * (xx + zz), 2f * (yz + wx), 0f,
+        2f * (xz + wy), 2f * (yz - wx), 1f - 2f * (xx + yy), 0f,
         0f, 0f, 0f, 1f,
       )
     }

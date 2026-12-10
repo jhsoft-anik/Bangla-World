@@ -1,0 +1,124 @@
+package com.example.engine
+
+/**
+ * One placed GLB city object (building / prop / tree / rock) in the world.
+ * The model is uploaded once at its catalog reference height; [scale] is the
+ * per-placement multiplier applied on top (targetHeight / refHeight).
+ */
+data class GlbPlacement(
+  val assetPath: String,
+  val x: Float,
+  val y: Float,
+  val z: Float,
+  val yawDeg: Float,
+  val scale: Float,
+)
+
+/**
+ * Catalog entry for one GLB city asset.
+ * [nativeW]/[nativeH]/[nativeD] are the raw GLB bounds measured from the files;
+ * [refHeight] is the height (metres) the model is normalized to on upload,
+ * preserving each pack family's internal proportions.
+ */
+data class CityAssetSpec(
+  val path: String,
+  val category: String,
+  val nativeW: Float,
+  val nativeH: Float,
+  val nativeD: Float,
+  val refHeight: Float,
+)
+
+object GlbCityCatalog {
+
+  val specs: List<CityAssetSpec> = listOf(
+    // ---- City Kit skyscrapers (family scale x8) ----
+    CityAssetSpec("city/buildings/citykit_sky_a.glb", "SKY", 1.24f, 2.88f, 1.24f, 23f),
+    CityAssetSpec("city/buildings/citykit_sky_b.glb", "SKY", 1.24f, 4.48f, 1.24f, 36f),
+    CityAssetSpec("city/buildings/citykit_sky_c.glb", "SKY", 1.24f, 4.08f, 1.37f, 33f),
+    CityAssetSpec("city/buildings/citykit_sky_d.glb", "SKY", 1.24f, 5.50f, 1.37f, 44f),
+    CityAssetSpec("city/buildings/citykit_sky_e.glb", "SKY", 1.24f, 3.15f, 1.24f, 25f),
+    CityAssetSpec("city/buildings/citykit_sky_f.glb", "SKY", 1.24f, 4.08f, 1.24f, 33f),
+    // ---- City Kit large buildings ----
+    CityAssetSpec("city/buildings/citykit_large_a.glb", "LARGE", 2.04f, 1.68f, 1.24f, 13.5f),
+    CityAssetSpec("city/buildings/citykit_large_b.glb", "LARGE", 0.84f, 1.68f, 0.84f, 13.5f),
+    CityAssetSpec("city/buildings/citykit_large_c.glb", "LARGE", 0.97f, 1.68f, 0.84f, 13.5f),
+    CityAssetSpec("city/buildings/citykit_large_d.glb", "LARGE", 1.24f, 1.68f, 1.24f, 13.5f),
+    CityAssetSpec("city/buildings/citykit_large_e.glb", "LARGE", 1.24f, 2.08f, 1.34f, 16.5f),
+    CityAssetSpec("city/buildings/citykit_large_f.glb", "LARGE", 2.04f, 1.50f, 0.84f, 12f),
+    CityAssetSpec("city/buildings/citykit_large_g.glb", "LARGE", 2.32f, 2.48f, 1.82f, 20f),
+    // ---- City Kit low / low-wide buildings ----
+    CityAssetSpec("city/buildings/citykit_low_a.glb", "LOW", 0.50f, 1.77f, 0.50f, 14f),
+    CityAssetSpec("city/buildings/citykit_low_b.glb", "LOW", 0.50f, 1.75f, 0.50f, 14f),
+    CityAssetSpec("city/buildings/citykit_low_c.glb", "LOW", 0.50f, 2.22f, 0.50f, 17.5f),
+    CityAssetSpec("city/buildings/citykit_low_d.glb", "LOW", 0.50f, 1.85f, 0.50f, 15f),
+    CityAssetSpec("city/buildings/citykit_low_f.glb", "LOW", 0.50f, 1.98f, 0.50f, 16f),
+    CityAssetSpec("city/buildings/citykit_low_g.glb", "LOW", 0.50f, 2.25f, 0.50f, 18f),
+    CityAssetSpec("city/buildings/citykit_low_i.glb", "LOW", 0.50f, 1.75f, 0.50f, 14f),
+    CityAssetSpec("city/buildings/citykit_low_j.glb", "LOW", 0.50f, 2.00f, 0.50f, 16f),
+    CityAssetSpec("city/buildings/citykit_low_n.glb", "LOW", 0.50f, 2.10f, 0.50f, 17f),
+    CityAssetSpec("city/buildings/citykit_lowwide_a.glb", "LOW", 1.00f, 1.15f, 0.50f, 9f),
+    CityAssetSpec("city/buildings/citykit_lowwide_b.glb", "LOW", 1.00f, 1.10f, 0.50f, 9f),
+    // ---- City Kit small buildings / houses ----
+    CityAssetSpec("city/buildings/citykit_small_a.glb", "SMALL", 0.84f, 1.28f, 0.94f, 10f),
+    CityAssetSpec("city/buildings/citykit_small_b.glb", "SMALL", 0.84f, 0.88f, 0.94f, 7f),
+    CityAssetSpec("city/buildings/citykit_small_c.glb", "SMALL", 0.84f, 1.28f, 0.94f, 10f),
+    CityAssetSpec("city/buildings/citykit_small_d.glb", "SMALL", 0.84f, 1.28f, 0.97f, 10f),
+    CityAssetSpec("city/buildings/citykit_small_e.glb", "SMALL", 1.64f, 0.88f, 0.97f, 7f),
+    CityAssetSpec("city/buildings/citykit_small_f.glb", "SMALL", 0.84f, 1.28f, 0.84f, 10f),
+    // ---- City Pack buildings ----
+    CityAssetSpec("city/buildings/pack_big_building.glb", "PACK", 4.71f, 5.68f, 4.39f, 12.5f),
+    CityAssetSpec("city/buildings/pack_brown_building.glb", "PACK", 2.28f, 4.08f, 2.20f, 9f),
+    CityAssetSpec("city/buildings/pack_green_building.glb", "PACK", 2.42f, 3.48f, 1.34f, 8f),
+    CityAssetSpec("city/buildings/pack_red_building.glb", "PACK", 2.42f, 3.48f, 1.34f, 8f),
+    CityAssetSpec("city/buildings/pack_red_corner.glb", "PACK", 1.33f, 3.47f, 1.34f, 7.5f),
+    CityAssetSpec("city/buildings/pack_gb_blank.glb", "PACK", 2.42f, 3.48f, 1.33f, 8f),
+    CityAssetSpec("city/buildings/pack_rb_blank.glb", "PACK", 2.42f, 3.48f, 1.33f, 8f),
+    CityAssetSpec("city/buildings/pack_pizza_corner.glb", "PACK", 1.33f, 3.47f, 1.34f, 7.5f),
+    // ---- Nature ----
+    CityAssetSpec("city/nature/citypack_tree.glb", "TREE", 308.41f, 509.09f, 323.74f, 7f),
+    CityAssetSpec("city/nature/megakit_tree.glb", "TREE", 3.83f, 9.44f, 3.76f, 7.5f),
+    CityAssetSpec("city/nature/outdoor_tree.glb", "TREE", 9.45f, 14.64f, 9.57f, 8.5f),
+    CityAssetSpec("city/nature/megakit_pine.glb", "TREE", 6.42f, 8.72f, 6.22f, 8f),
+    CityAssetSpec("city/nature/bamboo.glb", "TREE", 7.06f, 10.85f, 6.37f, 6f),
+    CityAssetSpec("city/nature/megakit_bush.glb", "BUSH", 1.91f, 1.58f, 1.97f, 1.3f),
+    CityAssetSpec("city/nature/megakit_rock.glb", "ROCK", 3.05f, 1.90f, 2.48f, 1.7f),
+    // ---- Street props ----
+    CityAssetSpec("city/props/prop_traffic_light.glb", "PROP", 5.34f, 4.66f, 1.92f, 4.2f),
+    CityAssetSpec("city/props/prop_lamp.glb", "PROP", 0.28f, 0.85f, 0.31f, 3.2f),
+    CityAssetSpec("city/props/prop_garden_lamp.glb", "PROP", 0.27f, 0.53f, 0.27f, 3f),
+    CityAssetSpec("city/props/prop_stop_sign.glb", "PROP", 8.01f, 230.86f, 75.23f, 2.6f),
+    CityAssetSpec("city/props/prop_hydrant.glb", "PROP", 107.06f, 232.62f, 108.58f, 0.75f),
+    CityAssetSpec("city/props/prop_trash_can.glb", "PROP", 3.15f, 3.63f, 3.31f, 0.9f),
+    CityAssetSpec("city/props/prop_mailbox.glb", "PROP", 0.22f, 0.46f, 0.23f, 1.1f),
+    CityAssetSpec("city/props/prop_bus_stop.glb", "PROP", 38.31f, 27.20f, 24.76f, 2.6f),
+    CityAssetSpec("city/props/prop_bus_stop_sign.glb", "PROP", 4.00f, 24.23f, 0.93f, 2.8f),
+    CityAssetSpec("city/props/prop_flower_pot.glb", "PROP", 0.88f, 1.81f, 0.85f, 0.7f),
+    CityAssetSpec("city/props/prop_planter.glb", "PROP", 2.37f, 1.12f, 0.77f, 0.9f),
+    CityAssetSpec("city/props/prop_bench.glb", "PROP", 2.51f, 1.62f, 1.23f, 0.95f),
+    CityAssetSpec("city/props/prop_cone.glb", "PROP", 0.60f, 0.90f, 0.60f, 0.7f),
+    CityAssetSpec("city/props/prop_dumpster.glb", "PROP", 2.44f, 2.03f, 1.30f, 1.3f),
+    CityAssetSpec("city/props/prop_box.glb", "PROP", 0.20f, 0.18f, 0.20f, 0.5f),
+    CityAssetSpec("city/props/prop_gazebo.glb", "PROP", 5.81f, 6.65f, 5.81f, 3.2f),
+    CityAssetSpec("city/props/prop_fountain.glb", "PROP", 1.82f, 2.43f, 1.82f, 2.2f),
+    CityAssetSpec("city/props/prop_statue.glb", "PROP", 1.72f, 1.62f, 1.35f, 2.4f),
+  )
+
+  private val byPath: Map<String, CityAssetSpec> = specs.associateBy { it.path }
+
+  fun specFor(path: String): CityAssetSpec? = byPath[path]
+
+  fun byCategory(category: String): List<CityAssetSpec> = specs.filter { it.category == category }
+
+  /** Footprint (width=X size, depth=Z size) in metres for [spec] scaled to [targetHeight] and yawed by [yawDeg]. */
+  fun footprint(spec: CityAssetSpec, targetHeight: Float, yawDeg: Float): Pair<Float, Float> {
+    val s = targetHeight / spec.nativeH.coerceAtLeast(0.001f)
+    var w = spec.nativeW * s
+    var d = spec.nativeD * s
+    val y = ((yawDeg % 360f) + 360f) % 360f
+    if (y == 90f || y == 270f) {
+      val t = w; w = d; d = t
+    }
+    return w to d
+  }
+}
