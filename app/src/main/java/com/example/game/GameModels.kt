@@ -156,6 +156,27 @@ data class LandmarkInfo(
   val customPackId: String? = null,
 )
 
+/** An enterable interior: street door -> teleport inside a sky-platform room. */
+data class InteriorDef(
+  val id: String,
+  val nameBn: String,
+  val doorX: Float,
+  val doorZ: Float,
+  val insideX: Float,
+  val insideY: Float,
+  val insideZ: Float,
+  val insideYawRad: Float,
+)
+
+object InteriorCatalog {
+  val interiors: List<InteriorDef> = listOf(
+    InteriorDef("cafe", "টং ক্যাফে", 19f, 18f, 1500f, 120f, 1503.4f, Math.PI.toFloat()),
+    InteriorDef("office", "অফিস", 52f, -194f, 1530f, 120f, 1503.4f, Math.PI.toFloat()),
+  )
+
+  fun byId(id: String?): InteriorDef? = interiors.firstOrNull { it.id == id }
+}
+
 data class RepairGarageInfo(
   val id: String,
   val nameBn: String,
@@ -390,6 +411,10 @@ data class GameUiState(
   val assetDownloadProgress: Float = 0f,
   val assetDownloadStatus: String = "",
   val assetDownloadError: String? = null,
+  val nearInteriorId: String? = null,
+  val currentInteriorId: String? = null,
+  val inInterior: Boolean = false,
+  val nearInteriorExit: Boolean = false,
 ) {
   val installedZones: Set<WorldZone>
     get() = buildSet {

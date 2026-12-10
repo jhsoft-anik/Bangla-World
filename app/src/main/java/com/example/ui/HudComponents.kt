@@ -581,6 +581,8 @@ fun GameActionCluster(
   onAscend: (Float) -> Unit,
   onDrinkTea: () -> Unit,
   onRefuel: () -> Unit,
+  onEnterInterior: () -> Unit,
+  onExitInterior: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Column(
@@ -599,6 +601,28 @@ fun GameActionCluster(
         Icon(Icons.Default.Coffee, contentDescription = "টং চা", modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text("চা খান (৳২০)", fontWeight = FontWeight.Bold)
+      }
+    }
+
+    if (!state.inInterior && state.nearInteriorId != null && state.currentVehicle == null) {
+      Button(
+        onClick = onEnterInterior,
+        colors = ButtonDefaults.buttonColors(containerColor = BanglaEmerald, contentColor = Color.White),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.height(48.dp).testTag("enter_interior_button"),
+      ) {
+        Text("ভেতরে ঢুকুন", fontWeight = FontWeight.Bold)
+      }
+    }
+
+    if (state.inInterior && state.nearInteriorExit) {
+      Button(
+        onClick = onExitInterior,
+        colors = ButtonDefaults.buttonColors(containerColor = BanglaGold, contentColor = Color(0xFF1F1600)),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.height(48.dp).testTag("exit_interior_button"),
+      ) {
+        Text("বাইরে যান", fontWeight = FontWeight.Bold)
       }
     }
 

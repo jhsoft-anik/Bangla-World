@@ -126,6 +126,9 @@ object DhakaWorldBuilder {
   }
 
   fun getTerrainHeight(x: Float, z: Float): Float {
+    // 0. Enterable interior sky-platform rooms (JO Land interiors).
+    if (x in 1492f..1508f && z in 1494f..1506f) return 120f
+    if (x in 1523f..1537f && z in 1494.5f..1505.5f) return 120f
     // 1. Buriganga Bridge (x in -6..6, z in 204..250)
     if (x in -6f..6f && z in 204f..250f) {
       return when {
@@ -368,6 +371,7 @@ object DhakaWorldBuilder {
     // 5b. JO Land GLB city: nature scatter, village houses, Dhaka street props
     planGlbNatureAndVillages(glbPlacements, colliders, zones)
     planGlbDhakaProps(glbPlacements, colliders, zones)
+    buildInteriorRooms(staticMb, lightsMb, colliders, glbPlacements)
 
     // 6. Dynamically Downloaded Custom City Packs (JSON-driven)
     for (pack in customPacks) {
@@ -2371,6 +2375,68 @@ object DhakaWorldBuilder {
    * ground-snapped via getTerrainHeight and kept clear of roads, water,
    * landmarks and existing colliders.
    */
+  /**
+   * Enterable interiors on sky platforms (dollhouse style: walls + floor, no
+   * roof slab so the third-person camera can see in). Reached by teleporting
+   * from street doors (see InteriorCatalog / GameViewModel.enterCurrentInterior).
+   * Ground height 120 is returned by getTerrainHeight inside these bounds.
+   */
+  private fun buildInteriorRooms(
+    mb: MeshBuilder,
+    lightsMb: MeshBuilder,
+    colliders: MutableList<Aabb2D>,
+    placements: MutableList<GlbPlacement>,
+  ) {
+    fun room(cx: Float, cz: Float, w: Float, d: Float, floorColor: Long, wallColor: Long) {
+      val y = 120f
+      val wallH = 3.2f
+      val t = 0.35f
+      mb.addBox(cx, y - 0.2f, cz, w + 0.8f, 0.4f, d + 0.8f, floorColor)
+      // North wall (-Z side)
+      mb.addBox(cx, y + wallH * 0.5f, cz - d * 0.5f, w, wallH, t, wallColor)
+      colliders.add(Aabb2D(cx - w * 0.5f, cx + w * 0.5f, cz - d * 0.5f - t * 0.5f, cz - d * 0.5f + t * 0.5f))
+      // South wall with a 2m door gap in the middle
+      val segW = (w - 2f) * 0.5f
+      val segOff = 1f + segW * 0.5f
+      mb.addBox(cx - segOff, y + wallH * 0.5f, cz + d * 0.5f, segW, wallH, t, wallColor)
+      mb.addBox(cx + segOff, y + wallH * 0.5f, cz + d * 0.5f, segW, wallH, t, wallColor)
+      colliders.add(Aabb2D(cx - w * 0.5f, cx - 1f, cz + d * 0.5f - t * 0.5f, cz + d * 0.5f + t * 0.5f))
+      colliders.add(Aabb2D(cx + 1f, cx + w * 0.5f, cz + d * 0.5f - t * 0.5f, cz + d * 0.5f + t * 0.5f))
+      // Side walls
+      mb.addBox(cx - w * 0.5f, y + wallH * 0.5f, cz, t, wallH, d, wallColor)
+      mb.addBox(cx + w * 0.5f, y + wallH * 0.5f, cz, t, wallH, d, wallColor)
+      colliders.add(Aabb2D(cx - w * 0.5f - t * 0.5f, cx - w * 0.5f + t * 0.5f, cz - d * 0.5f, cz + d * 0.5f))
+      colliders.add(Aabb2D(cx + w * 0.5f - t * 0.5f, cx + w * 0.5f + t * 0.5f, cz - d * 0.5f, cz + d * 0.5f))
+      // Ceiling light strips
+      lightsMb.addBox(cx, y + 3.0f, cz, w * 0.7f, 0.12f, 0.5f, 0xFFFFE57F)
+    }
+    room(1500f, 1500f, 14f, 10f, 0xFF8D6E63, 0xFFF2E3C9) // Cafe
+    room(1530f, 1500f, 12f, 9f, 0xFF90A4AE, 0xFFCFD8DC) // Office
+
+    fun furniture(path: String, x: Float, z: Float, y: Float, yawDeg: Float, hw: Float, hd: Float) {
+      placements.add(GlbPlacement(path, x, y, z, yawDeg, 1f))
+      if (hw > 0f && hd > 0f) {
+        colliders.add(Aabb2D(x - hw, x + hw, z - hd, z + hd))
+      }
+    }
+    // Cafe interior (door gap at south wall z=1505, centre x=1500)
+    furniture("city/interior/table.glb", 1497f, 1501f, 120f, 0f, 1.0f, 0.5f)
+    furniture("city/interior/chair.glb", 1497f, 1502.6f, 120f, 180f, 0.35f, 0.35f)
+    furniture("city/interior/coffee_table.glb", 1502.5f, 1501f, 120f, 0f, 0.7f, 0.45f)
+    furniture("city/interior/couch_small.glb", 1502.5f, 1503.4f, 120f, 180f, 0.9f, 0.5f)
+    furniture("city/interior/shelf.glb", 1494.6f, 1498f, 120f, 90f, 0.4f, 1.1f)
+    furniture("city/interior/lamp.glb", 1505.8f, 1497f, 120f, 0f, 0f, 0f)
+    furniture("city/interior/book_stack.glb", 1497f, 1501f, 120.78f, 20f, 0f, 0f)
+    furniture("city/interior/cabinet.glb", 1505.5f, 1503.5f, 120f, 270f, 0.6f, 0.4f)
+    // Office interior (door gap at south wall z=1504.5, centre x=1530)
+    furniture("city/interior/desk.glb", 1530f, 1498.5f, 120f, 180f, 1.1f, 0.6f)
+    furniture("city/interior/computer.glb", 1530f, 1498.7f, 120.75f, 180f, 0f, 0f)
+    furniture("city/interior/chair.glb", 1530f, 1500f, 120f, 0f, 0.35f, 0.35f)
+    furniture("city/interior/shelf.glb", 1525.2f, 1499f, 120f, 90f, 0.4f, 1.1f)
+    furniture("city/interior/cabinet.glb", 1535f, 1497f, 120f, 270f, 0.6f, 0.4f)
+    furniture("city/interior/table.glb", 1533f, 1502f, 120f, 90f, 0.5f, 1.0f)
+  }
+
   private fun planGlbNatureAndVillages(
     placements: MutableList<GlbPlacement>,
     colliders: MutableList<Aabb2D>,
@@ -2519,6 +2585,42 @@ object DhakaWorldBuilder {
         }
       }
     }
+
+    // Town grids around regional landmarks: bigger GLB settlements per zone
+    // (centre taller, outskirts small houses), clear of roads/water/landmarks.
+    val townSpecs = GlbCityCatalog.byCategory("SMALL") +
+      GlbCityCatalog.byCategory("PACK") +
+      GlbCityCatalog.byCategory("LOW")
+    val townCenterSpecs = GlbCityCatalog.byCategory("LARGE") + GlbCityCatalog.byCategory("PACK")
+    var townPlaced = 0
+    for (lm in BanglaWorldCatalog.landmarks) {
+      if (lm.zone == WorldZone.DHAKA || !zones.contains(lm.zone)) continue
+      for (oxI in -3..3) {
+        for (ozI in -3..3) {
+          if (townPlaced >= 180) break
+          val ox = oxI * 21f
+          val oz = ozI * 21f
+          val seed = abs((lm.x.toInt() * 73856093) xor (lm.z.toInt() * 19349663) xor (oxI * 83492791) xor (ozI * 297121507))
+          if (seed % 3 == 0) continue
+          val cx = lm.x + ox + ((seed % 5) - 2).toFloat() * 1.1f
+          val cz = lm.z + oz + (((seed / 7) % 5) - 2).toFloat() * 1.1f
+          if (zoneForCoord(cx, cz) != lm.zone) continue
+          val central = abs(oxI) <= 1 && abs(ozI) <= 1
+          val options = if (central && seed % 2 == 0) townCenterSpecs else townSpecs
+          if (options.isEmpty()) continue
+          val spec = options[seed % options.size]
+          val targetH = if (central) 9f + (seed % 10).toFloat() else 4f + (seed % 5).toFloat()
+          val yawDeg = ((seed / 5) % 4) * 90f
+          val (fw, fd) = GlbCityCatalog.footprint(spec, targetH, yawDeg)
+          if (!canPlace(cx, cz, fw * 0.5f, fd * 0.5f)) continue
+          placements.add(
+            GlbPlacement(spec.path, cx, getTerrainHeight(cx, cz), cz, yawDeg, targetH / spec.refHeight)
+          )
+          addCollider(cx, cz, fw * 0.5f, fd * 0.5f)
+          townPlaced++
+        }
+      }
+    }
   }
 
   /** JO Land Dhaka street furniture: lamps, traffic lights, bus stops, plaza props. */
@@ -2633,19 +2735,6 @@ object DhakaWorldBuilder {
       if (!zones.contains(camp.zone)) continue
       val baseY = getTerrainHeight(camp.x, camp.z)
       if (!overlapsAnyRoad(camp.x - 3.5f, camp.x + 3.5f, camp.z - 3.5f, camp.z + 3.5f, pad = 1.0f)) {
-        mb.addBox(camp.x, baseY + 0.15f, camp.z, 6.2f, 0.3f, 5.6f, 0xFF3E2723)
-        mb.addBox(camp.x - 2.4f, baseY + 1.4f, camp.z - 1.8f, 1.4f, 2.6f, 1.4f, 0xFF7F1D1D)
-        mb.addBox(camp.x + 2.2f, baseY + 1.0f, camp.z + 1.4f, 1.8f, 1.6f, 1.5f, 0xFF8D6E63)
-        mb.addBox(camp.x, baseY + 3.1f, camp.z - 1.6f, 5.8f, 0.28f, 3.6f, 0xFFB91C1C)
-        mb.addCylinder(camp.x + 2.8f, baseY + 3.2f, camp.z - 2.2f, 0.12f, 0.14f, 6.4f, 6, 0xFF263238)
-        lightsMb.addBox(camp.x + 2.8f, baseY + 6.5f, camp.z - 2.2f, 0.7f, 0.7f, 0.7f, 0xFFFF1744)
-        colliders.add(Aabb2D(camp.x - 3.0f, camp.x - 1.6f, camp.z - 2.5f, camp.z - 1.0f))
-        colliders.add(Aabb2D(camp.x + 1.3f, camp.x + 3.1f, camp.z + 0.6f, camp.z + 2.2f))
-      }
-    }
-  }
-}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     3.5f, camp.z - 3.5f, camp.z + 3.5f, pad = 1.0f)) {
         mb.addBox(camp.x, baseY + 0.15f, camp.z, 6.2f, 0.3f, 5.6f, 0xFF3E2723)
         mb.addBox(camp.x - 2.4f, baseY + 1.4f, camp.z - 1.8f, 1.4f, 2.6f, 1.4f, 0xFF7F1D1D)
         mb.addBox(camp.x + 2.2f, baseY + 1.0f, camp.z + 1.4f, 1.8f, 1.6f, 1.5f, 0xFF8D6E63)

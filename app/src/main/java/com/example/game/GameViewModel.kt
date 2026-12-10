@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.engine.BanglaWorldRenderer
+import com.example.engine.DhakaWorldBuilder
 import com.example.engine.EngineCommand
 import com.example.engine.EngineTelemetry
 import com.example.engine.MissionProgressEvent
@@ -558,6 +559,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           nearRepairGarage = false,
           nearHeistSpotId = null,
           nearHeistSpotName = null,
+          inInterior = false,
+          currentInteriorId = null,
+          nearInteriorId = null,
+          nearInteriorExit = false,
           heistProgress = 0f,
           heistCooldownSec = 0,
           isWasted = true,
@@ -585,6 +590,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         renderer.commandQueue.add(EngineCommand.CancelRideShare)
         persistence.saveState(wastedState, lastDailyDay)
         return@update wastedState
+      }
+
+      val nearInteriorDef = if (!curr.inInterior && t.currentVehicle == null) {
+        InteriorCatalog.interiors.firstOrNull { def ->
+          val dx = t.playerX - def.doorX; val dz = t.playerZ - def.doorZ
+          dx * dx + dz * dz < 16f
+        }
+      } else {
+        null
+      }
+      val nearExit = curr.inInterior && InteriorCatalog.interiors.any { def ->
+        val dx = t.playerX - def.insideX; val dz = t.playerZ - def.insideZ
+        dx * dx + dz * dz < 9f
       }
 
       val updated = curr.copy(
@@ -629,6 +647,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         nearRepairGarage = t.nearRepairGarage,
         nearHeistSpotId = t.nearHeistSpotId,
         nearHeistSpotName = t.nearHeistSpotName,
+        nearInteriorId = nearInteriorDef?.id,
+        currentInteriorId = curr.currentInteriorId,
+        inInterior = curr.inInterior,
+        nearInteriorExit = nearExit,
         heistProgress = t.heistProgress,
         heistCooldownSec = t.heistCooldownSec,
         clearedGangCampIds = nextClearedCamps,
@@ -1697,6 +1719,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun retryRequiredAssetDownloads() = startRequiredAssetDownloads()
+
+  fun enterCurrentInterior() {
+    val def = InteriorCatalog.byId(_uiState.value.nearInteriorId) ?: return
+    renderer.commandQueue.add(
+      EngineCommand.TeleportTo3D(def.insideX, def.insideY, def.insideZ, def.insideYawRad)
+    )
+    _uiState.update {
+      it.copy(inInterior = true, currentInteriorId = def.id, nearInteriorId = null, nearInteriorExit = false)
+    }
+  }
+
+  fun exitCurrentInterior() {
+    val def = InteriorCatalog.byId(_uiState.value.currentInteriorId) ?: return
+    val gy = DhakaWorldBuilder.getTerrainHeight(def.doorX, def.doorZ)
+    renderer.commandQueue.add(
+      EngineCommand.TeleportTo3D(def.doorX, gy, def.doorZ, 0f)
+    )
+    _uiState.update {
+      it.copy(inInterior = false, currentInteriorId = null, nearInteriorExit = false)
+    }
+  }
 
   fun checkForGithubUpdate(silent: Boolean = false) {
     val rawRepo = _uiState.value.githubRepo

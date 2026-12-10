@@ -115,6 +115,17 @@ object GlbCityCatalog {
     CityAssetSpec("packs/nature-v2/nature/ult_rocks.glb#0", "GROUPROCK", 0.86f, 2.15f, 0.81f, 1.6f),
     CityAssetSpec("packs/nature-v2/nature/ult_rocks.glb#2", "GROUPROCK", 1.05f, 1.12f, 1.08f, 1.2f),
     CityAssetSpec("packs/nature-v2/nature/ult_rocks.glb#4", "GROUPROCK", 1.29f, 1.69f, 1.32f, 1.5f),
+    // ---- Enterable interior furniture (Office Pack, sky-platform rooms) ----
+    CityAssetSpec("city/interior/desk.glb", "INTERIOR", 1.25f, 0.43f, 0.62f, 0.75f),
+    CityAssetSpec("city/interior/chair.glb", "INTERIOR", 24.17f, 45.17f, 24.05f, 0.95f),
+    CityAssetSpec("city/interior/computer.glb", "INTERIOR", 604.61f, 283.62f, 547.24f, 0.55f),
+    CityAssetSpec("city/interior/couch_small.glb", "INTERIOR", 2.11f, 1.27f, 1.99f, 0.9f),
+    CityAssetSpec("city/interior/table.glb", "INTERIOR", 2.13f, 1.10f, 0.82f, 0.78f),
+    CityAssetSpec("city/interior/lamp.glb", "INTERIOR", 0.58f, 1.55f, 0.43f, 1.5f),
+    CityAssetSpec("city/interior/shelf.glb", "INTERIOR", 0.38f, 1.88f, 2.11f, 1.8f),
+    CityAssetSpec("city/interior/cabinet.glb", "INTERIOR", 0.50f, 0.49f, 0.30f, 1.1f),
+    CityAssetSpec("city/interior/book_stack.glb", "INTERIOR", 0.86f, 0.60f, 0.86f, 0.35f),
+    CityAssetSpec("city/interior/coffee_table.glb", "INTERIOR", 1.17f, 0.59f, 0.63f, 0.45f),
     // ---- Street props ----
     CityAssetSpec("city/props/prop_traffic_light.glb", "PROP", 5.34f, 4.66f, 1.92f, 4.2f),
     CityAssetSpec("city/props/prop_lamp.glb", "PROP", 0.28f, 0.85f, 0.31f, 3.2f),

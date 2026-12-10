@@ -250,6 +250,7 @@ enum class MissionProgressEvent {
 
 sealed class EngineCommand {
   data class TeleportTo(val x: Float, val z: Float) : EngineCommand()
+  data class TeleportTo3D(val x: Float, val y: Float, val z: Float, val yawRad: Float) : EngineCommand()
   data class SpawnVehicle(val type: VehicleType) : EngineCommand()
   data object ToggleEnterExitVehicle : EngineCommand()
   data object JumpOrAscend : EngineCommand()
@@ -1026,6 +1027,19 @@ class BanglaWorldRenderer(
           playerPos.y = DhakaWorldBuilder.getTerrainHeight(playerPos.x, playerPos.z)
           playerVelY = 0f
         }
+        is EngineCommand.TeleportTo3D -> {
+          currentVehicleIdx = null
+          ridingMetro = false
+          joyX = 0f
+          joyY = 0f
+          throttleInput = 0f
+          aimModeActive = false
+          playerPos.x = cmd.x
+          playerPos.y = cmd.y
+          playerPos.z = cmd.z
+          playerYaw = cmd.yawRad
+          playerVelY = 0f
+        }
         is EngineCommand.SpawnVehicle -> {
           currentVehicleIdx = null
           ridingMetro = false
@@ -1185,9 +1199,14 @@ class BanglaWorldRenderer(
               playerYaw + PI.toFloat() * 0.5f
             }
             val dashStep = 2.8f
-            val nx = (playerPos.x + sin(dashAngle) * dashStep).coerceIn(WORLD_MIN_X, WORLD_MAX_X)
-            val nz = (playerPos.z + cos(dashAngle) * dashStep).coerceIn(WORLD_MIN_Z, WORLD_MAX_Z)
-            if (isCoordAllowed(nx, nz) && !DhakaWorldBuilder.isWaterAt(nx, nz)) {
+            val dashInInterior = playerPos.x in 1490f..1540f && playerPos.z in 1490f..1510f
+            val dMinX = if (dashInInterior) 1492f else WORLD_MIN_X
+            val dMaxX = if (dashInInterior) 1538f else WORLD_MAX_X
+            val dMinZ = if (dashInInterior) 1494f else WORLD_MIN_Z
+            val dMaxZ = if (dashInInterior) 1506f else WORLD_MAX_Z
+            val nx = (playerPos.x + sin(dashAngle) * dashStep).coerceIn(dMinX, dMaxX)
+            val nz = (playerPos.z + cos(dashAngle) * dashStep).coerceIn(dMinZ, dMaxZ)
+            if ((dashInInterior || isCoordAllowed(nx, nz)) && !DhakaWorldBuilder.isWaterAt(nx, nz)) {
               playerPos.x = nx
               playerPos.z = nz
               pushOutWorld(playerPos, 0.65f)
@@ -1804,11 +1823,16 @@ class BanglaWorldRenderer(
         val subSteps = ceil((totalStep / 0.35f).toDouble()).toInt().coerceIn(1, 3)
         val subDt = dt / subSteps
 
+        val inInteriorArea = playerPos.x in 1490f..1540f && playerPos.z in 1490f..1510f
+        val boundMinX = if (inInteriorArea) 1492f else WORLD_MIN_X
+        val boundMaxX = if (inInteriorArea) 1538f else WORLD_MAX_X
+        val boundMinZ = if (inInteriorArea) 1494f else WORLD_MIN_Z
+        val boundMaxZ = if (inInteriorArea) 1506f else WORLD_MAX_Z
         for (s in 0 until subSteps) {
-          val nextX = (playerPos.x + sin(worldAngle) * playerCurrentSpeed * subDt).coerceIn(WORLD_MIN_X, WORLD_MAX_X)
-          val nextZ = (playerPos.z + cos(worldAngle) * playerCurrentSpeed * subDt).coerceIn(WORLD_MIN_Z, WORLD_MAX_Z)
+          val nextX = (playerPos.x + sin(worldAngle) * playerCurrentSpeed * subDt).coerceIn(boundMinX, boundMaxX)
+          val nextZ = (playerPos.z + cos(worldAngle) * playerCurrentSpeed * subDt).coerceIn(boundMinZ, boundMaxZ)
           val inCustomPack = customPacks.any { it.bounds?.contains(nextX, nextZ) == true }
-          if (!inCustomPack) {
+          if (!inCustomPack && !inInteriorArea) {
             val candidateZone = zoneAt(nextX, nextZ)
             if (!installedZones.contains(candidateZone)) {
               notDownloadedZone = candidateZone

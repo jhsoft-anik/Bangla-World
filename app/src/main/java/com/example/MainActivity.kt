@@ -615,6 +615,8 @@ fun BanglaWorldScreen(
             onAscend = { viewModel.setAscend(it) },
             onDrinkTea = { viewModel.drinkTeaAtTong() },
             onRefuel = { viewModel.refuelVehicle() },
+            onEnterInterior = { viewModel.enterCurrentInterior() },
+            onExitInterior = { viewModel.exitCurrentInterior() },
           )
         }
       }
