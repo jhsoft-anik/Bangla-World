@@ -34,6 +34,7 @@ import kotlin.random.Random
 
 fun maxHpForVehicle(type: VehicleType): Float = when (type) {
   VehicleType.TANK -> 600f
+  VehicleType.SHIP -> 500f
   VehicleType.TRUCK -> 420f
   VehicleType.BUS -> 360f
   VehicleType.SUV, VehicleType.PICKUP, VehicleType.AMBULANCE -> 300f
@@ -555,6 +556,7 @@ class BanglaWorldRenderer(
     ParkedVehicle(VehicleType.BUS, Vec3(268f, 0f, 168f), 3.14f),           // Jatrabari
     ParkedVehicle(VehicleType.BICYCLE, Vec3(-85f, 0f, 174f), 0.5f),        // Chawkbazar Old Dhaka
     ParkedVehicle(VehicleType.BOAT, Vec3(-95f, -0.25f, 226f), 1.57f),    // Sadarghat Buriganga
+    ParkedVehicle(VehicleType.SHIP, Vec3(-108f, -0.25f, 248f), 2.9f),   // Sadarghat cargo ship
     ParkedVehicle(VehicleType.BOAT, Vec3(-55f, -0.25f, 460f), 2.9f),     // Mighty Padma
     ParkedVehicle(VehicleType.BOAT, Vec3(690f, -0.25f, 880f), 1.2f),     // Cox's Bazar shore
     ParkedVehicle(VehicleType.BOAT, Vec3(105f, -0.25f, 1120f), 0.5f),    // Kuakata sea
@@ -3241,6 +3243,9 @@ class BanglaWorldRenderer(
     val specs = listOf(
       Triple(VehicleType.CAR, "vehicles/sports_car.glb", 4.6f to 0f),
       Triple(VehicleType.VAN, "vehicles/van.glb", 5.0f to 0f),
+      Triple(VehicleType.RICKSHAW, "vehicles/rickshaw.glb", 2.5f to 0f),
+      Triple(VehicleType.CNG, "vehicles/cng.glb", 2.8f to 0f),
+      Triple(VehicleType.SHIP, "vehicles/ship.glb", 9.5f to 0f),
       Triple(VehicleType.BUS, "vehicles/bus.glb", 6.9f to 0f),
       Triple(VehicleType.MOTORBIKE, "vehicles/motorcycle.glb", 2.25f to 180f),
       Triple(VehicleType.BICYCLE, "vehicles/bicycle.glb", 1.75f to -90f),

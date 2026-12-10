@@ -47,6 +47,7 @@ object DynamicMeshFactory {
       VehicleType.AMBULANCE to buildAmbulance(),
       VehicleType.BUS to buildBus(),
       VehicleType.BOAT to buildBoat(),
+      VehicleType.SHIP to buildShip(),
       VehicleType.TANK to buildTank(),
       VehicleType.HELICOPTER to buildHelicopter(),
       VehicleType.PLANE to buildPlane(),
@@ -558,5 +559,19 @@ object DynamicMeshFactory {
       addBox(0.85f, 0.18f, 0.2f, 0.12f, 0.12f, 3.2f, 0xFF455A64)
     }.buildGpuMesh()
     return VehicleMeshSet(body)
+  }
+
+  // Procedural fallback for SHIP when the GLB ship fails to load.
+  private fun buildShip(): VehicleMeshSet {
+    val mb = MeshBuilder(2048)
+    mb.addBox(0f, 0.75f, 0f, 2.6f, 1.3f, 8.5f, 0xFF1A2A45) // Hull
+    mb.addBox(0f, 0.45f, 4.55f, 1.7f, 1.15f, 1.7f, 0xFF1A2A45, yawRad = 0.785f) // Bow wedge
+    mb.addBox(0f, 1.45f, 0f, 2.3f, 0.15f, 7.8f, 0xFF8D7B68) // Deck
+    mb.addBox(0f, 2.0f, -2.2f, 1.9f, 1.1f, 2.2f, 0xFFF5F5F5) // Cabin
+    mb.addBox(0f, 2.25f, -2.2f, 1.96f, 0.4f, 2.0f, 0xFF263238) // Cabin windows
+    mb.addCylinder(0f, 2.9f, -3.2f, 0.34f, 0.34f, 1.1f, 10, 0xFF1F2429) // Funnel
+    mb.addBox(-0.55f, 1.95f, 2.4f, 1.0f, 0.8f, 1.8f, 0xFF0E7573) // Container L
+    mb.addBox(0.55f, 1.95f, 2.4f, 1.0f, 0.8f, 1.8f, 0xFFA34A1F) // Container R
+    return VehicleMeshSet(mb.buildGpuMesh())
   }
 }

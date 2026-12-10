@@ -43,6 +43,7 @@ enum class VehicleType(
   AMBULANCE("অ্যাম্বুল্যান্স", "জরুরি সেবার দ্রুত অ্যাম্বুল্যান্স", 24.0f, 3000, 0, true, boardingRadius = 6.8f, collisionRadius = 1.95f),
   BUS("সিটি বাস", "ঢাকার লাল-সবুজ যাত্রীবাহী বাস", 17.0f, 2200, 0, true, boardingRadius = 8.5f, collisionRadius = 2.35f),
   BOAT("স্পিডবোট", "বুড়িগঙ্গা, পদ্মা ও সমুদ্রের জন্য", 20.0f, 2000, 0, true, boardingRadius = 9.5f, collisionRadius = 1.75f, isWatercraft = true),
+  SHIP("জাহাজ", "বড় কার্গো জাহাজ — নদী ও সমুদ্রে ভ্রমণ", 14.0f, 7000, 25, true, boardingRadius = 11f, collisionRadius = 3.2f, isWatercraft = true),
   TANK("আর্মি ট্যাংক", "ভারী ১২০মিমি কামান ও শক্তিশালী বর্ম", 15.0f, 9500, 45, true, boardingRadius = 7.8f, collisionRadius = 2.55f, isTank = true),
   HELICOPTER("হেলিকপ্টার", "পাহাড় ও শহরের ওপর দিয়ে উড়ুন", 28.0f, 4500, 20, true, boardingRadius = 9.5f, collisionRadius = 1.9f, isAircraft = true),
   PLANE("ছোট প্লেন", "রানওয়ে থেকে আকাশপথে ভ্রমণ", 38.0f, 6500, 35, true, boardingRadius = 10.5f, collisionRadius = 2.2f, isAircraft = true),
