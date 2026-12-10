@@ -2586,6 +2586,24 @@ object DhakaWorldBuilder {
       }
     }
 
+    // Sand dune tiles: Cox's Bazar beach, Saint Martin and the Barind dry tract.
+    val duneSpecs = GlbCityCatalog.byCategory("DUNE")
+    if (duneSpecs.isNotEmpty()) {
+      val duneSpec = duneSpecs[0]
+      val duneSpots = listOf(
+        Triple(560f, 850f, 20f),
+        Triple(625f, 900f, 140f),
+        Triple(775f, 1095f, 80f),
+        Triple(-470f, -35f, 0f),
+      )
+      for ((sx, sz, syaw) in duneSpots) {
+        if (isWaterAt(sx, sz)) continue
+        placements.add(
+          GlbPlacement(duneSpec.path, sx, getTerrainHeight(sx, sz) - 0.35f, sz, syaw, 1f)
+        )
+      }
+    }
+
     // Town grids around regional landmarks: bigger GLB settlements per zone
     // (centre taller, outskirts small houses), clear of roads/water/landmarks.
     val townSpecs = GlbCityCatalog.byCategory("SMALL") +

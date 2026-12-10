@@ -83,6 +83,7 @@ object GlbCityCatalog {
     CityAssetSpec("city/nature/bamboo.glb", "TREE", 7.06f, 10.85f, 6.37f, 6f),
     CityAssetSpec("city/nature/megakit_bush.glb", "BUSH", 1.91f, 1.58f, 1.97f, 1.3f),
     CityAssetSpec("city/nature/megakit_rock.glb", "ROCK", 3.05f, 1.90f, 2.48f, 1.7f),
+    CityAssetSpec("city/nature/dune_tile.glb", "DUNE", 30033.8f, 7112.54f, 30000.3f, 3.2f),
     // ---- Downloaded nature pack v1 (packs/nature-v1/nature/*, mandatory gate) ----
     CityAssetSpec("packs/nature-v1/nature/pine2.glb", "PACKTREE", 3.61f, 7.39f, 4.00f, 8f),
     CityAssetSpec("packs/nature-v1/nature/tree2.glb", "PACKTREE", 4.46f, 7.64f, 4.28f, 7.5f),

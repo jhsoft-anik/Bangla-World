@@ -50,6 +50,7 @@ object DynamicMeshFactory {
       VehicleType.TANK to buildTank(),
       VehicleType.HELICOPTER to buildHelicopter(),
       VehicleType.PLANE to buildPlane(),
+      VehicleType.SPACESHIP to buildSpaceship(),
     )
   }
 
@@ -538,5 +539,24 @@ object DynamicMeshFactory {
     }.buildGpuMesh()
 
     return VehicleMeshSet(body, prop)
+  }
+
+  // Procedural fallback for SPACESHIP when the GLB spaceship fails to load.
+  private fun buildSpaceship(): VehicleMeshSet {
+    val body = MeshBuilder(2048).apply {
+      addBox(0f, 0.95f, 0f, 1.30f, 0.90f, 5.4f, 0xFFCFD8DC) // Central hull
+      addBox(0f, 1.30f, 1.15f, 0.95f, 0.50f, 1.5f, 0xFF263238) // Canopy glass
+      addBox(-2.9f, 1.05f, -1.2f, 4.6f, 0.14f, 1.5f, 0xFF546E7A) // Swept wing L
+      addBox(2.9f, 1.05f, -1.2f, 4.6f, 0.14f, 1.5f, 0xFF546E7A) // Swept wing R
+      addBox(-1.15f, 1.80f, -2.4f, 0.14f, 1.15f, 0.8f, 0xFFF4B400) // Tail fin L
+      addBox(1.15f, 1.80f, -2.4f, 0.14f, 1.15f, 0.8f, 0xFFF4B400) // Tail fin R
+      addCylinder(-0.45f, 0.95f, -2.85f, 0.30f, 0.38f, 0.7f, 8, 0xFF263238) // Engine nozzle L
+      addCylinder(0.45f, 0.95f, -2.85f, 0.30f, 0.38f, 0.7f, 8, 0xFF263238) // Engine nozzle R
+      addBox(0f, 1.45f, -2.2f, 0.10f, 0.22f, 1.1f, 0xFFD92B3A) // Dorsal stripe
+      // Landing skids
+      addBox(-0.85f, 0.18f, 0.2f, 0.12f, 0.12f, 3.2f, 0xFF455A64)
+      addBox(0.85f, 0.18f, 0.2f, 0.12f, 0.12f, 3.2f, 0xFF455A64)
+    }.buildGpuMesh()
+    return VehicleMeshSet(body)
   }
 }

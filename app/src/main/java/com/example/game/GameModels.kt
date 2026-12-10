@@ -46,6 +46,7 @@ enum class VehicleType(
   TANK("আর্মি ট্যাংক", "ভারী ১২০মিমি কামান ও শক্তিশালী বর্ম", 15.0f, 9500, 45, true, boardingRadius = 7.8f, collisionRadius = 2.55f, isTank = true),
   HELICOPTER("হেলিকপ্টার", "পাহাড় ও শহরের ওপর দিয়ে উড়ুন", 28.0f, 4500, 20, true, boardingRadius = 9.5f, collisionRadius = 1.9f, isAircraft = true),
   PLANE("ছোট প্লেন", "রানওয়ে থেকে আকাশপথে ভ্রমণ", 38.0f, 6500, 35, true, boardingRadius = 10.5f, collisionRadius = 2.2f, isAircraft = true),
+  SPACESHIP("স্পেসশিপ", "Quaternius স্পেসশিপ — আকাশে দ্রুত ভ্রমণ", 42.0f, 12000, 60, true, boardingRadius = 9.5f, collisionRadius = 2.2f, isAircraft = true),
 }
 
 enum class WeaponType(

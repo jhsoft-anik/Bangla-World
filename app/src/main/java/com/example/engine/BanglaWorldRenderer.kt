@@ -41,6 +41,7 @@ fun maxHpForVehicle(type: VehicleType): Float = when (type) {
   VehicleType.VAN -> 240f
   VehicleType.CAR, VehicleType.HELICOPTER, VehicleType.PLANE -> 220f
   VehicleType.SUPERCAR -> 210f
+  VehicleType.SPACESHIP -> 260f
   VehicleType.BOAT -> 200f
   VehicleType.CNG -> 160f
   VehicleType.MOTORBIKE -> 145f
@@ -321,6 +322,12 @@ class BanglaWorldRenderer(
     AnimatedPlacement("npcs/animated_woman.glb", 8f, 24f, 0f, listOf("CharacterArmature|Walk", "Walk", "Walking", "Idle"), phase = 0.9f, patrolLen = 14f, patrolSpeed = 1.25f),
     AnimatedPlacement("npcs/man.glb", -95f, 124f, 90f, listOf("HumanArmature|Man_Walk", "Man_Walk", "Walk", "Man_Idle"), phase = 2.8f, patrolLen = 18f, patrolSpeed = 1.3f),
     AnimatedPlacement("npcs/adventurer.glb", 585f, 845f, 90f, listOf("CharacterArmature|Walk", "Walk", "Idle"), phase = 1.7f, patrolLen = 20f, patrolSpeed = 1.4f),
+    AnimatedPlacement("npcs/farmer.glb", -434f, 24f, 60f, listOf("Idle", "Eating"), phase = 1.9f),
+    AnimatedPlacement("npcs/business_man.glb", 170f, 52f, 90f, listOf("CharacterArmature|Walk", "Walk", "Idle"), phase = 0.4f, patrolLen = 16f, patrolSpeed = 1.2f),
+    AnimatedPlacement("npcs/worker.glb", -316f, -128f, -45f, listOf("Idle", "Interact"), phase = 2.6f),
+    AnimatedPlacement("npcs/swat.glb", -160f, -166f, 120f, listOf("CharacterArmature|Idle_Gun", "Idle_Gun", "Idle"), phase = 0.8f),
+    AnimatedPlacement("npcs/beach_character.glb", 610f, 862f, 90f, listOf("CharacterArmature|Walk", "Walk", "Idle"), phase = 1.4f, patrolLen = 18f, patrolSpeed = 1.3f),
+    AnimatedPlacement("npcs/casual_character.glb", -12f, 36f, 0f, listOf("CharacterArmature|Walk", "Walk", "Idle"), phase = 3.1f, patrolLen = 14f, patrolSpeed = 1.25f),
     AnimatedPlacement("fish/dolphin.glb", 695f, 905f, 90f, listOf("Swim"), phase = 0f, patrolLen = 14f, patrolSpeed = 1.5f, fixedY = -0.35f, bobAmp = 0.15f),
     AnimatedPlacement("fish/shark.glb", 765f, 1085f, 180f, listOf("Swim"), phase = 2f, patrolLen = 16f, patrolSpeed = 1.7f, fixedY = -0.5f, bobAmp = 0.12f),
     AnimatedPlacement("fish/whale.glb", 815f, 1140f, 270f, listOf("Swim"), phase = 4f, patrolLen = 20f, patrolSpeed = 0.9f, fixedY = -0.8f, bobAmp = 0.2f),
@@ -551,6 +558,7 @@ class BanglaWorldRenderer(
     ParkedVehicle(VehicleType.BOAT, Vec3(-55f, -0.25f, 460f), 2.9f),     // Mighty Padma
     ParkedVehicle(VehicleType.BOAT, Vec3(690f, -0.25f, 880f), 1.2f),     // Cox's Bazar shore
     ParkedVehicle(VehicleType.BOAT, Vec3(105f, -0.25f, 1120f), 0.5f),    // Kuakata sea
+    ParkedVehicle(VehicleType.SPACESHIP, Vec3(-185f, 0f, -225f), 0.5f), // Airport apron
     ParkedVehicle(VehicleType.TANK, Vec3(-162f, 0f, -162f), 0.7f),       // Dhaka Cantonment / Airport apron
     ParkedVehicle(VehicleType.HELICOPTER, Vec3(-172f, 0f, -210f), 0.3f), // Airport apron
     ParkedVehicle(VehicleType.PLANE, Vec3(-211f, 0f, -265f), 0.0f),      // Airport runway
@@ -3133,6 +3141,12 @@ class BanglaWorldRenderer(
       Triple("npcs/adventurer.glb", 1.85f, 0f),
       Triple("npcs/animated_woman.glb", 1.7f, 0f),
       Triple("npcs/man.glb", 1.8f, 0f),
+      Triple("npcs/farmer.glb", 1.8f, 0f),
+      Triple("npcs/business_man.glb", 1.8f, 0f),
+      Triple("npcs/worker.glb", 1.8f, 0f),
+      Triple("npcs/swat.glb", 1.8f, 0f),
+      Triple("npcs/beach_character.glb", 1.8f, 0f),
+      Triple("npcs/casual_character.glb", 1.8f, 0f),
     )
     for ((path, th, tl) in specs) {
       GlbAnimatedModel.loadFromAsset(
@@ -3231,6 +3245,8 @@ class BanglaWorldRenderer(
       Triple(VehicleType.BICYCLE, "vehicles/bicycle.glb", 1.75f to -90f),
       Triple(VehicleType.TANK, "vehicles/tank.glb", 5.6f to 0f),
       Triple(VehicleType.HELICOPTER, "vehicles/helicopter.glb", 7.0f to 0f),
+      Triple(VehicleType.PLANE, "vehicles/plane.glb", 5.4f to 180f),
+      Triple(VehicleType.SPACESHIP, "vehicles/spaceship.glb", 6.5f to 0f),
       Triple(VehicleType.BOAT, "vehicles/boat.glb", 7.5f to 0f),
       Triple(VehicleType.SUPERCAR, "vehicles/mazda_rx7.glb", 4.5f to 0f),
       Triple(VehicleType.SUV, "vehicles/suv.glb", 4.5f to 0f),
@@ -3537,6 +3553,15 @@ class BanglaWorldRenderer(
       val meshSet = vehicleMeshes[v.type]
       if (glbMesh != null) {
         drawGlbVehicleAt(glbMesh, v.pos.x, v.pos.y, v.pos.z, v.yawRad)
+        // Spinning propeller overlay for the GLB plane (its baked prop is static).
+        if (v.type == VehicleType.PLANE) {
+          meshSet?.rotorMesh?.let { rotor ->
+            val spin = if (v.pos.y > 0.5f || abs(v.speed) > 1f) rotorAngle else 0.4f
+            val rx = v.pos.x + sin(v.yawRad) * 2.7f
+            val rz = v.pos.z + cos(v.yawRad) * 2.7f
+            drawAt(rotor, rx, v.pos.y + 1.15f, rz, v.yawRad + spin, emissive = 0f, surfaceMode = 3f)
+          }
+        }
         // Spinning rotor overlay for the GLB helicopter (its baked rotor is static).
         if (v.type == VehicleType.HELICOPTER) {
           meshSet?.rotorMesh?.let { rotor ->
