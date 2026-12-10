@@ -24,6 +24,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private val sound = SoundEngine()
   private val updater = GitHubUpdater()
   private val mapPackManager = MapPackManager(application)
+  private val assetPackDownloader = AssetPackDownloader(application)
   private val downloadJobs = mutableMapOf<String, Job>()
 
   private val _uiState = MutableStateFlow(GameUiState())
@@ -47,6 +48,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val cachedManifest = mapPackManager.loadCachedManifestEntries()
     val initialMapPacks = buildMapPackItems(cachedManifest, installedPackIds)
     val storageLabel = MapPackManager.formatSizeLabel(mapPackManager.getInstalledStorageBytes())
+    val mandatoryPacksReady = AssetPackManifest.requiredPacks.all {
+      assetPackDownloader.isInstalled(it.name, it.version)
+    }
 
     _uiState.update {
       it.copy(
@@ -84,6 +88,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         graphicsQuality = saved.graphicsQuality,
         soundEnabled = saved.soundEnabled,
         githubRepo = saved.githubRepo,
+        assetGateReady = mandatoryPacksReady,
+        assetDownloadStatus = if (mandatoryPacksReady) "সব প্যাক ইনস্টল হয়েছে" else "গেমের ডেটা ডাউনলোড প্রয়োজন",
       )
     }
 
@@ -102,6 +108,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     if (saved.githubRepo.isNotBlank()) {
       checkForGithubUpdate(silent = true)
       refreshMapManifest(silent = true)
+    }
+
+    if (!mandatoryPacksReady) {
+      startRequiredAssetDownloads()
     }
 
     // Mission timer, Race timer & Wanted Stars cooldown loop (1s tick)
@@ -1626,6 +1636,67 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       updated
     }
   }
+
+  /**
+   * Mandatory first-launch gate: downloads every required asset pack
+   * (see AssetPackManifest) before the game may start. Auto-started from
+   * init when any pack is missing; the gate screen offers retry on error.
+   */
+  fun startRequiredAssetDownloads() {
+    if (_uiState.value.assetDownloading || _uiState.value.assetGateReady) return
+    viewModelScope.launch {
+      _uiState.update {
+        it.copy(
+          assetDownloading = true,
+          assetDownloadError = null,
+          assetDownloadProgress = 0f,
+          assetDownloadStatus = "ডাউনলোড শুরু হচ্ছে...",
+        )
+      }
+      val packs = AssetPackManifest.requiredPacks
+      val totalBytes = packs.sumOf { it.sizeBytes }.coerceAtLeast(1L)
+      var doneBytes = 0L
+      var failure: Throwable? = null
+      for (pack in packs) {
+        if (assetPackDownloader.isInstalled(pack.name, pack.version)) {
+          doneBytes += pack.sizeBytes
+          continue
+        }
+        _uiState.update { it.copy(assetDownloadStatus = "ডাউনলোড হচ্ছে: ${pack.titleBn}") }
+        val result = assetPackDownloader.downloadPack(pack.name, pack.version, pack.url) { downloaded, total ->
+          val frac = if (total > 0L) downloaded.toFloat() / total.toFloat() else 0f
+          val overall = (doneBytes.toFloat() + frac * pack.sizeBytes.toFloat()) / totalBytes.toFloat()
+          _uiState.update { it.copy(assetDownloadProgress = overall.coerceIn(0f, 1f)) }
+        }
+        result.onFailure { failure = it }
+        if (failure != null) break
+        doneBytes += pack.sizeBytes
+        _uiState.update { it.copy(assetDownloadProgress = (doneBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)) }
+      }
+      if (failure == null) {
+        _uiState.update {
+          it.copy(
+            assetDownloading = false,
+            assetGateReady = true,
+            assetDownloadProgress = 1f,
+            assetDownloadStatus = "সব প্যাক ইনস্টল হয়েছে",
+            assetDownloadError = null,
+          )
+        }
+        renderer.assetPacksReadySignal = true
+      } else {
+        _uiState.update {
+          it.copy(
+            assetDownloading = false,
+            assetDownloadError = "ডাউনলোড ব্যর্থ হয়েছে (${failure?.message ?: "network"}). আবার চেষ্টা করুন।",
+            assetDownloadStatus = "ডাউনলোড থেমেছে",
+          )
+        }
+      }
+    }
+  }
+
+  fun retryRequiredAssetDownloads() = startRequiredAssetDownloads()
 
   fun checkForGithubUpdate(silent: Boolean = false) {
     val rawRepo = _uiState.value.githubRepo

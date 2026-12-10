@@ -1,6 +1,7 @@
 package com.example.game
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -64,29 +65,57 @@ class AssetPackDownloader(private val context: Context) {
     return if (f.canonicalPath.startsWith(base.canonicalPath) && f.isFile) f else null
   }
 
-  suspend fun downloadPack(name: String, version: String, zipUrl: String): Result<PackInfo> =
-    withContext(Dispatchers.IO) {
-      runCatching {
-        val dir = packDir(name)
-        dir.mkdirs()
-        val tmpZip = File(dir, "download.tmp.zip")
-        val request = Request.Builder()
-          .url(zipUrl)
-          .header("User-Agent", "JOLand-AssetPacks")
-          .build()
-        client.newCall(request).execute().use { res ->
-          require(res.isSuccessful) { "HTTP ${res.code}" }
-          val body = requireNotNull(res.body) { "Empty response body" }
-          tmpZip.outputStream().use { out ->
-            body.byteStream().use { input -> input.copyTo(out) }
+  suspend fun downloadPack(
+    name: String,
+    version: String,
+    zipUrl: String,
+    onProgress: ((downloadedBytes: Long, totalBytes: Long) -> Unit)? = null,
+  ): Result<PackInfo> = withContext(Dispatchers.IO) {
+    try {
+      Result.success(downloadPackBlocking(name, version, zipUrl, onProgress))
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Result.failure(e)
+    }
+  }
+
+  private fun downloadPackBlocking(
+    name: String,
+    version: String,
+    zipUrl: String,
+    onProgress: ((downloadedBytes: Long, totalBytes: Long) -> Unit)?,
+  ): PackInfo {
+    val dir = packDir(name)
+    dir.mkdirs()
+    val tmpZip = File(dir, "download.tmp.zip")
+    val request = Request.Builder()
+      .url(zipUrl)
+      .header("User-Agent", "JOLand-AssetPacks")
+      .build()
+    client.newCall(request).execute().use { res ->
+      require(res.isSuccessful) { "HTTP ${res.code}" }
+      val body = requireNotNull(res.body) { "Empty response body" }
+      val total = body.contentLength().coerceAtLeast(1L)
+      var downloaded = 0L
+      tmpZip.outputStream().use { out ->
+        body.byteStream().use { input ->
+          val buf = ByteArray(64 * 1024)
+          while (true) {
+            val n = input.read(buf)
+            if (n == -1) break
+            out.write(buf, 0, n)
+            downloaded += n
+            onProgress?.invoke(downloaded, total)
           }
         }
-        val count = unzipSafely(tmpZip, dir)
-        tmpZip.delete()
-        File(dir, "version.txt").writeText(version)
-        PackInfo(safePackName(name), version, dir, count)
       }
     }
+    val count = unzipSafely(tmpZip, dir)
+    tmpZip.delete()
+    File(dir, "version.txt").writeText(version)
+    return PackInfo(safePackName(name), version, dir, count)
+  }
 
   /**
    * Unzips [zipFile] into [destDir], rejecting entries that would escape

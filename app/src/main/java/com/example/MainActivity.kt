@@ -74,6 +74,7 @@ import com.example.game.WeatherMode
 import com.example.ui.ArmoryModal
 import com.example.ui.BangladeshMinimap
 import com.example.ui.BossHealthBanner
+import com.example.ui.AssetDownloadGate
 import com.example.ui.CinematicIntroOverlay
 import com.example.ui.GameActionCluster
 import com.example.ui.GameLobbyOverlay
@@ -619,8 +620,16 @@ fun BanglaWorldScreen(
       }
     }
 
+    // 2B. Mandatory asset download gate (all packs must install before play)
+    if (!state.assetGateReady) {
+      AssetDownloadGate(
+        state = state,
+        onRetry = { viewModel.retryRequiredAssetDownloads() },
+      )
+    }
+
     // 3. Cinematic 3D Intro Flyover
-    if (state.showIntroOverlay && state.activeModal == HudModal.NONE) {
+    if (state.assetGateReady && state.showIntroOverlay && state.activeModal == HudModal.NONE) {
       CinematicIntroOverlay(
         onIntroComplete = { viewModel.finishIntro() },
       )

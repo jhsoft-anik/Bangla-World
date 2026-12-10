@@ -2408,8 +2408,10 @@ object DhakaWorldBuilder {
     if (zoneBoxes.isEmpty()) return
 
     // Trees across regional zones.
-    val treeSpecs = GlbCityCatalog.byCategory("TREE")
+    val treeSpecs = GlbCityCatalog.byCategory("TREE") + GlbCityCatalog.byCategory("PACKTREE")
     val bushSpec = GlbCityCatalog.specFor("city/nature/megakit_bush.glb")
+    val bushSpecs = GlbCityCatalog.byCategory("BUSH")
+    val groundSpecs = GlbCityCatalog.byCategory("GROUND")
     var treeCount = 0
     for (zb in zoneBoxes) {
       var gz = zb.minZ
@@ -2423,7 +2425,12 @@ object DhakaWorldBuilder {
             val zoneHere = zoneForCoord(cx, cz)
             val terrH = getTerrainHeight(cx, cz)
             if (zones.contains(zoneHere) && zoneHere != WorldZone.DHAKA && terrH < 80f) {
-              val spec = if (hash % 5 == 4 && bushSpec != null) bushSpec else treeSpecs[hash % treeSpecs.size]
+              val spec = when {
+                hash % 10 >= 8 && groundSpecs.isNotEmpty() -> groundSpecs[hash % groundSpecs.size]
+                hash % 5 == 4 && bushSpecs.isNotEmpty() -> bushSpecs[(hash / 3) % bushSpecs.size]
+                else -> treeSpecs[hash % treeSpecs.size]
+              }
+              val isGroundScatter = spec.category == "GROUND"
               val jitter = 0.85f + (hash % 40) / 100f
               val (fw, fd) = GlbCityCatalog.footprint(spec, spec.refHeight * jitter, 0f)
               val half = maxOf(fw, fd) * 0.5f
@@ -2431,7 +2438,7 @@ object DhakaWorldBuilder {
                 placements.add(
                   GlbPlacement(spec.path, cx, terrH, cz, (hash % 360).toFloat(), jitter)
                 )
-                addCollider(cx, cz, 0.45f, 0.45f)
+                if (!isGroundScatter) addCollider(cx, cz, 0.45f, 0.45f)
                 treeCount++
               }
             }
@@ -2444,6 +2451,7 @@ object DhakaWorldBuilder {
 
     // Rocks on the Sylhet / Bandarban hills.
     val rockSpec = GlbCityCatalog.specFor("city/nature/megakit_rock.glb")
+    val rockPathSpec = GlbCityCatalog.specFor("packs/nature/rock_path.glb")
     if (rockSpec != null) {
       for (zb in zoneBoxes.filter { it.zone == WorldZone.SYLHET || it.zone == WorldZone.BANDARBAN_SYLHET }) {
         var gz = zb.minZ
@@ -2456,11 +2464,12 @@ object DhakaWorldBuilder {
               val cz = gz + (((hash / 11) % 9) - 4).toFloat() * 1.5f
               val terrH = getTerrainHeight(cx, cz)
               if (terrH < 120f && !isWaterAt(cx, cz)) {
+                val spec = if (hash % 4 == 0 && rockPathSpec != null) rockPathSpec else rockSpec
                 val jitter = 0.9f + (hash % 70) / 100f
-                val (fw, fd) = GlbCityCatalog.footprint(rockSpec, rockSpec.refHeight * jitter, 0f)
+                val (fw, fd) = GlbCityCatalog.footprint(spec, spec.refHeight * jitter, 0f)
                 if (canPlace(cx, cz, fw * 0.5f, fd * 0.5f)) {
                   placements.add(
-                    GlbPlacement(rockSpec.path, cx, terrH, cz, (hash % 360).toFloat(), jitter)
+                    GlbPlacement(spec.path, cx, terrH, cz, (hash % 360).toFloat(), jitter)
                   )
                 }
               }

@@ -9,6 +9,7 @@ import com.example.engine.SpatialColliderGrid
 import com.example.engine.Vec3
 import com.example.game.BanglaWorldCatalog
 import com.example.game.AssetPackDownloader
+import com.example.game.AssetPackManifest
 import com.example.game.GamePersistence
 import com.example.game.GitHubUpdater
 import com.example.game.WorldZone
@@ -186,5 +187,14 @@ class ExampleRobolectricTest {
     assertTrue("zip-slip entry must be rejected", rejected)
     assertTrue(File(dest, "vehicles/car.glb").exists())
     assertFalse(File(dir, "evil.txt").exists())
+  }
+
+  @Test
+  fun `required asset packs manifest is valid`() {
+    assertTrue(AssetPackManifest.requiredPacks.isNotEmpty())
+    assertTrue(AssetPackManifest.requiredPacks.all {
+      it.url.startsWith("https://") && it.url.endsWith(".zip") && it.sizeBytes > 0L
+    })
+    assertTrue(AssetPackManifest.totalSizeBytes > 0L)
   }
 }

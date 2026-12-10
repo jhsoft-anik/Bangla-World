@@ -83,6 +83,18 @@ object GlbCityCatalog {
     CityAssetSpec("city/nature/bamboo.glb", "TREE", 7.06f, 10.85f, 6.37f, 6f),
     CityAssetSpec("city/nature/megakit_bush.glb", "BUSH", 1.91f, 1.58f, 1.97f, 1.3f),
     CityAssetSpec("city/nature/megakit_rock.glb", "ROCK", 3.05f, 1.90f, 2.48f, 1.7f),
+    // ---- Downloaded nature pack v1 (packs/nature/*, mandatory gate) ----
+    CityAssetSpec("packs/nature/pine2.glb", "PACKTREE", 3.61f, 7.39f, 4.00f, 8f),
+    CityAssetSpec("packs/nature/tree2.glb", "PACKTREE", 4.46f, 7.64f, 4.28f, 7.5f),
+    CityAssetSpec("packs/nature/deadtree.glb", "PACKTREE", 6.39f, 13.28f, 6.43f, 9f),
+    CityAssetSpec("packs/nature/bush_flowers.glb", "BUSH", 1.91f, 1.58f, 1.97f, 1.3f),
+    CityAssetSpec("packs/nature/fern.glb", "GROUND", 9.05f, 2.69f, 8.49f, 1.1f),
+    CityAssetSpec("packs/nature/plant_big.glb", "GROUND", 1.31f, 0.25f, 1.36f, 0.45f),
+    CityAssetSpec("packs/nature/clover.glb", "GROUND", 0.80f, 1.14f, 0.76f, 0.7f),
+    CityAssetSpec("packs/nature/mushroom.glb", "GROUND", 0.56f, 0.46f, 0.78f, 0.55f),
+    CityAssetSpec("packs/nature/grass.glb", "GROUND", 0.64f, 1.33f, 0.74f, 0.75f),
+    CityAssetSpec("packs/nature/tall_grass.glb", "GROUND", 0.90f, 1.87f, 0.99f, 0.9f),
+    CityAssetSpec("packs/nature/rock_path.glb", "ROCKPATH", 2.11f, 0.11f, 2.13f, 0.18f),
     // ---- Street props ----
     CityAssetSpec("city/props/prop_traffic_light.glb", "PROP", 5.34f, 4.66f, 1.92f, 4.2f),
     CityAssetSpec("city/props/prop_lamp.glb", "PROP", 0.28f, 0.85f, 0.31f, 3.2f),

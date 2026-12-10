@@ -382,6 +382,12 @@ data class GameUiState(
   val toastMessage: String? = null,
   val githubRepo: String = BuildConfig.DEFAULT_GITHUB_REPO,
   val updateState: UpdateCheckState = UpdateCheckState(),
+  // Mandatory first-launch asset download gate (all packs must be installed).
+  val assetGateReady: Boolean = false,
+  val assetDownloading: Boolean = false,
+  val assetDownloadProgress: Float = 0f,
+  val assetDownloadStatus: String = "",
+  val assetDownloadError: String? = null,
 ) {
   val installedZones: Set<WorldZone>
     get() = buildSet {
@@ -401,7 +407,7 @@ data class GameUiState(
 
   val playerRankTitleBn: String
     get() = when {
-      level >= 10 -> "বাংলা ওয়ার্ল্ড কিংবদন্তি"
+      level >= 10 -> "JO LAND কিংবদন্তি"
       level >= 6 -> "মহা-শহর টাইকুন"
       level >= 4 -> "দক্ষ এক্সপ্লোরার"
       level >= 2 -> "ঢাকার রাইডার"

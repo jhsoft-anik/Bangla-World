@@ -4,6 +4,8 @@ import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
+import com.example.game.AssetPackDownloader
+import com.example.game.AssetPackManifest
 import com.example.game.BanglaWorldCatalog
 import com.example.game.CameraShowcaseMode
 import com.example.game.CharacterHero
@@ -297,6 +299,9 @@ class BanglaWorldRenderer(
   private var metroGlbFront: GlbStaticModel? = null
   private var metroGlbWagon: GlbStaticModel? = null
   private var cityGlbModels: Map<String, GlbStaticModel> = emptyMap()
+  /** Set from the ViewModel (IO thread) when mandatory packs finish downloading. */
+  @Volatile var assetPacksReadySignal: Boolean = false
+  private var packModelsLoaded: Boolean = false
   private var animatedModels: Map<String, GlbAnimatedModel> = emptyMap()
   private var soldierModel: GlbStaticModel? = null
   private var glbWeaponModels: Map<WeaponType, GlbStaticModel> = emptyMap()
@@ -3144,11 +3149,33 @@ class BanglaWorldRenderer(
     val result = mutableMapOf<String, GlbStaticModel>()
     for (spec in GlbCityCatalog.specs) {
       if (spec.path !in usedPaths) continue
-      GlbStaticModel.loadFromAsset(ctx, spec.path, targetHeight = spec.refHeight)?.let {
-        result[spec.path] = it
-      }
+      loadCitySpec(ctx, spec)?.let { result[spec.path] = it }
     }
+    if (result.keys.any { it.startsWith("packs/") }) packModelsLoaded = true
     return result
+  }
+
+  private fun loadCitySpec(ctx: Context, spec: CityAssetSpec): GlbStaticModel? {
+    return if (spec.path.startsWith("packs/")) {
+      val rel = spec.path.removePrefix("packs/")
+      val file = AssetPackDownloader(ctx).resolveFile(AssetPackManifest.NATURE_PACK_NAME, rel)
+      if (file != null) GlbStaticModel.loadFromFile(file, targetHeight = spec.refHeight) else null
+    } else {
+      GlbStaticModel.loadFromAsset(ctx, spec.path, targetHeight = spec.refHeight)
+    }
+  }
+
+  /** Loads downloaded-pack city models on the GL thread after the gate completes. */
+  private fun loadPackCityModels() {
+    val ctx = context ?: return
+    val added = mutableMapOf<String, GlbStaticModel>()
+    for (spec in GlbCityCatalog.specs) {
+      if (!spec.path.startsWith("packs/")) continue
+      loadCitySpec(ctx, spec)?.let { added[spec.path] = it }
+    }
+    if (added.isNotEmpty()) {
+      cityGlbModels = cityGlbModels + added
+    }
   }
 
   // GLB vehicles replace the procedural meshes for CAR/VAN; if a GLB fails
@@ -3216,6 +3243,10 @@ class BanglaWorldRenderer(
   private fun zoneAt(x: Float, z: Float): WorldZone = DhakaWorldBuilder.zoneForCoord(x, z)
 
   private fun renderScene() {
+    if (assetPacksReadySignal && !packModelsLoaded) {
+      packModelsLoaded = true
+      loadPackCityModels()
+    }
     val h = timeOfDayHours
     val isNight = h < 5.5f || h > 19.2f
     val isSunset = (h in 17.2f..19.2f) || (h in 5.5f..7.0f)
