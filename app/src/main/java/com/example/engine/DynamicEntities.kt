@@ -39,6 +39,12 @@ object DynamicMeshFactory {
       VehicleType.CNG to buildCng(),
       VehicleType.CAR to buildCar(0xFFD92B3A),
       VehicleType.VAN to buildVan(),
+      VehicleType.SUPERCAR to buildCar(0xFFB71C1C),
+      VehicleType.SUV to buildSuv(),
+      VehicleType.PICKUP to buildPickup(),
+      VehicleType.JEEP to buildJeep(),
+      VehicleType.TRUCK to buildTruck(),
+      VehicleType.AMBULANCE to buildAmbulance(),
       VehicleType.BUS to buildBus(),
       VehicleType.BOAT to buildBoat(),
       VehicleType.TANK to buildTank(),
@@ -323,6 +329,88 @@ object DynamicMeshFactory {
     mb.addBox(0.70f, 0.72f, 2.21f, 0.36f, 0.20f, 0.08f, 0xFFFFF59D)
     mb.addBox(-0.70f, 0.72f, -2.06f, 0.36f, 0.20f, 0.08f, 0xFFFF5252) // Taillights
     mb.addBox(0.70f, 0.72f, -2.06f, 0.36f, 0.20f, 0.08f, 0xFFFF5252)
+    return VehicleMeshSet(mb.buildGpuMesh())
+  }
+
+  // Procedural fallbacks for the new GLB vehicles (used only if a GLB fails to load).
+  private fun buildSuv(): VehicleMeshSet {
+    val mb = MeshBuilder(2048)
+    for (wx in listOf(-0.95f, 0.95f)) {
+      for (wz in listOf(-1.35f, 1.35f)) {
+        mb.addWheel(wx, 0.42f, wz, 0.42f, 0.28f, 0xFF1B1F23)
+      }
+    }
+    mb.addBox(0f, 0.85f, 0f, 1.95f, 0.85f, 4.3f, 0xFF1565C0)
+    mb.addBox(0f, 1.45f, -0.35f, 1.75f, 0.60f, 2.6f, 0xFF263238)
+    mb.addBox(0f, 1.78f, -0.35f, 1.70f, 0.10f, 2.4f, 0xFF1565C0)
+    mb.addBox(-0.65f, 0.80f, 2.16f, 0.38f, 0.20f, 0.08f, 0xFFFFF59D)
+    mb.addBox(0.65f, 0.80f, 2.16f, 0.38f, 0.20f, 0.08f, 0xFFFFF59D)
+    return VehicleMeshSet(mb.buildGpuMesh())
+  }
+
+  private fun buildPickup(): VehicleMeshSet {
+    val mb = MeshBuilder(2048)
+    for (wx in listOf(-0.95f, 0.95f)) {
+      for (wz in listOf(-1.55f, 1.55f)) {
+        mb.addWheel(wx, 0.40f, wz, 0.40f, 0.26f, 0xFF1B1F23)
+      }
+    }
+    mb.addBox(0f, 0.80f, 0.9f, 1.90f, 0.75f, 2.0f, 0xFFE65100) // Cab front
+    mb.addBox(0f, 1.30f, 1.05f, 1.70f, 0.55f, 1.6f, 0xFF263238) // Cab glass
+    mb.addBox(0f, 0.85f, -1.45f, 1.90f, 0.80f, 2.9f, 0xFF455A64) // Cargo bed walls
+    mb.addBox(0f, 1.05f, -1.45f, 1.70f, 0.25f, 2.7f, 0xFF37474F)
+    mb.addBox(-0.65f, 0.75f, 1.91f, 0.38f, 0.20f, 0.08f, 0xFFFFF59D)
+    mb.addBox(0.65f, 0.75f, 1.91f, 0.38f, 0.20f, 0.08f, 0xFFFFF59D)
+    return VehicleMeshSet(mb.buildGpuMesh())
+  }
+
+  private fun buildJeep(): VehicleMeshSet {
+    val mb = MeshBuilder(2048)
+    for (wx in listOf(-0.90f, 0.90f)) {
+      for (wz in listOf(-1.35f, 1.35f)) {
+        mb.addWheel(wx, 0.42f, wz, 0.42f, 0.30f, 0xFF1B1F23)
+      }
+    }
+    mb.addBox(0f, 0.80f, 0f, 1.85f, 0.80f, 4.3f, 0xFF4B5B32)
+    mb.addBox(0f, 1.42f, 0.85f, 1.70f, 0.55f, 1.5f, 0xFF263238) // Windshield frame area
+    mb.addBox(0f, 1.52f, -0.55f, 1.75f, 0.12f, 2.2f, 0xFF36422A) // Soft top
+    mb.addWheel(0f, 0.95f, -2.20f, 0.40f, 0.24f, 0xFF1B1F23) // Spare wheel on tailgate
+    mb.addBox(-0.60f, 0.82f, 2.16f, 0.34f, 0.20f, 0.08f, 0xFFFFF59D)
+    mb.addBox(0.60f, 0.82f, 2.16f, 0.34f, 0.20f, 0.08f, 0xFFFFF59D)
+    return VehicleMeshSet(mb.buildGpuMesh())
+  }
+
+  private fun buildTruck(): VehicleMeshSet {
+    val mb = MeshBuilder(2048)
+    for (wx in listOf(-1.0f, 1.0f)) {
+      for (wz in listOf(-1.9f, 1.9f)) {
+        mb.addWheel(wx, 0.48f, wz, 0.48f, 0.34f, 0xFF1B1F23)
+      }
+    }
+    mb.addBox(0f, 1.05f, 1.75f, 2.0f, 1.25f, 1.5f, 0xFF37474F) // Cab
+    mb.addBox(0f, 1.25f, 2.45f, 1.80f, 0.55f, 0.30f, 0xFF263238) // Windshield
+    mb.addBox(0f, 1.45f, -1.15f, 2.10f, 1.95f, 4.1f, 0xFF546E7A) // Cargo box
+    mb.addBox(-0.70f, 0.70f, 2.51f, 0.38f, 0.22f, 0.08f, 0xFFFFF59D)
+    mb.addBox(0.70f, 0.70f, 2.51f, 0.38f, 0.22f, 0.08f, 0xFFFFF59D)
+    return VehicleMeshSet(mb.buildGpuMesh())
+  }
+
+  private fun buildAmbulance(): VehicleMeshSet {
+    val mb = MeshBuilder(2048)
+    for (wx in listOf(-0.95f, 0.95f)) {
+      for (wz in listOf(-1.55f, 1.55f)) {
+        mb.addWheel(wx, 0.40f, wz, 0.40f, 0.26f, 0xFF1B1F23)
+      }
+    }
+    mb.addBox(0f, 1.05f, -0.35f, 1.95f, 1.55f, 3.4f, 0xFFFFFFFF)
+    mb.addBox(0f, 0.92f, 1.55f, 1.90f, 1.05f, 1.3f, 0xFFFFFFFF)
+    mb.addBox(0f, 1.18f, 1.85f, 1.65f, 0.55f, 0.75f, 0xFF81D4FA)
+    mb.addBox(0f, 1.20f, -0.35f, 1.98f, 0.45f, 3.0f, 0xFFD92B3A) // Red stripe band
+    // Red cross on the roof (+Z front, -Z rear readable)
+    mb.addBox(0f, 1.86f, -0.35f, 0.85f, 0.06f, 0.26f, 0xFFD92B3A)
+    mb.addBox(0f, 1.86f, -0.35f, 0.26f, 0.06f, 0.85f, 0xFFD92B3A)
+    mb.addBox(-0.70f, 0.72f, 2.21f, 0.36f, 0.20f, 0.08f, 0xFFFFF59D)
+    mb.addBox(0.70f, 0.72f, 2.21f, 0.36f, 0.20f, 0.08f, 0xFFFFF59D)
     return VehicleMeshSet(mb.buildGpuMesh())
   }
 

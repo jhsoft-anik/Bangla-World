@@ -122,7 +122,7 @@ fun CinematicIntroOverlay(
   val sceneSubtitle = when {
     progress < 0.38f -> "জাতীয় সংসদ ভবন • ঢাকা"
     progress < 0.72f -> "মেট্রোরেল ও হাতিরঝিল"
-    else -> "স্বাগতম আপনার নতুন শহরে"
+    else -> "JO LAND-এ স্বাগতম • রোদেলা বাংলাদেশের ওপেন ওয়ার্ল্ড"
   }
 
   Box(
@@ -180,7 +180,7 @@ fun CinematicIntroOverlay(
               .background(BanglaCrimson),
           )
           Text(
-            text = "সিনেমাটিক ইন্ট্রো • ৩ডি ঢাকা",
+            text = "JO LAND • সানি ওপেন ওয়ার্ল্ড",
             style = MaterialTheme.typography.labelMedium,
             color = BanglaGold,
             fontWeight = FontWeight.Bold,
@@ -249,14 +249,14 @@ fun CinematicIntroOverlay(
             ) {
               Icon(
                 imageVector = Icons.Default.SportsEsports,
-                contentDescription = "বাংলা ওয়ার্ল্ড",
+                contentDescription = "JO Land",
                 tint = Color.White,
                 modifier = Modifier.size(24.dp),
               )
             }
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "বাংলা ওয়ার্ল্ড",
+                text = "JO LAND",
                 style = MaterialTheme.typography.titleLarge,
                 color = Color.White,
                 fontWeight = FontWeight.ExtraBold,

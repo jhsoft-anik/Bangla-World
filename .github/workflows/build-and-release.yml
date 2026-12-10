@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Build & Release Bangla World APK
+    name: Build & Release JO Land APK
     runs-on: ubuntu-latest
 
     steps:
@@ -100,7 +100,7 @@ jobs:
             COMMITS="- নতুন পারফরম্যান্স উন্নতি ও বাগ ফিক্স"
           fi
 
-          printf "**Bangla World %s** (Build #%s)\n\n**নতুন আপডেট:**\n%s\n" "$TAG_NAME" "$VERSION_CODE" "$COMMITS" > release_notes.md
+          printf "**JO Land %s** (Build #%s) — রোদেলা বাংলাদেশের ওপেন ওয়ার্ল্ড\n\n**নতুন আপডেট:**\n%s\n" "$TAG_NAME" "$VERSION_CODE" "$COMMITS" > release_notes.md
 
       - name: Build Debug APK
         run: |
@@ -127,13 +127,13 @@ jobs:
       - name: Package APK with versioned filename
         run: |
           mkdir -p release-apk
-          cp app/build/outputs/apk/debug/app-debug.apk "release-apk/BanglaWorld-${{ env.TAG_NAME }}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "release-apk/JOLand-${{ env.TAG_NAME }}.apk"
 
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BanglaWorld-${{ env.TAG_NAME }}
-          path: release-apk/BanglaWorld-${{ env.TAG_NAME }}.apk
+          name: JOLand-${{ env.TAG_NAME }}
+          path: release-apk/JOLand-${{ env.TAG_NAME }}.apk
           retention-days: 30
 
       - name: Publish GitHub Release with APK
@@ -141,8 +141,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
-          name: "Bangla World ${{ env.TAG_NAME }}"
+          name: "JO Land ${{ env.TAG_NAME }}"
           body_path: release_notes.md
-          files: release-apk/BanglaWorld-${{ env.TAG_NAME }}.apk
+          files: release-apk/JOLand-${{ env.TAG_NAME }}.apk
           draft: false
           prerelease: false

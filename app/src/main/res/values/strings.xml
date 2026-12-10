@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Bangla World</string>
-    <string name="title_bangla_world">বাংলা ওয়ার্ল্ড</string>
-    <string name="subtitle_open_world">মিনি ওপেন ওয়ার্ল্ড বাংলাদেশ</string>
+    <string name="app_name">JO Land</string>
+    <string name="title_bangla_world">জো ল্যান্ড</string>
+    <string name="subtitle_open_world">রোদেলা বাংলাদেশের ওপেন ওয়ার্ল্ড</string>
     <string name="action_enter_vehicle">উঠুন</string>
     <string name="action_exit_vehicle">নামুন</string>
     <string name="action_horn">হর্ন / বেল</string>

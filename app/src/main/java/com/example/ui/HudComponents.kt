@@ -1145,12 +1145,12 @@ fun WelcomeSplashOverlay(
           }
           Column {
             Text(
-              text = "বাংলা ওয়ার্ল্ড",
+              text = "JO LAND",
               style = MaterialTheme.typography.headlineSmall,
               color = Color.White,
             )
             Text(
-              text = "মিনি ওপেন ওয়ার্ল্ড বাংলাদেশ",
+              text = "রোদেলা বাংলাদেশের ওপেন ওয়ার্ল্ড",
               style = MaterialTheme.typography.bodyMedium,
               color = BanglaGold,
             )

@@ -32,9 +32,13 @@ import kotlin.random.Random
 
 fun maxHpForVehicle(type: VehicleType): Float = when (type) {
   VehicleType.TANK -> 600f
+  VehicleType.TRUCK -> 420f
   VehicleType.BUS -> 360f
+  VehicleType.SUV, VehicleType.PICKUP, VehicleType.AMBULANCE -> 300f
+  VehicleType.JEEP -> 260f
   VehicleType.VAN -> 240f
   VehicleType.CAR, VehicleType.HELICOPTER, VehicleType.PLANE -> 220f
+  VehicleType.SUPERCAR -> 210f
   VehicleType.BOAT -> 200f
   VehicleType.CNG -> 160f
   VehicleType.MOTORBIKE -> 145f
@@ -275,6 +279,9 @@ class BanglaWorldRenderer(
   private var vehicleMeshes: Map<VehicleType, VehicleMeshSet> = emptyMap()
   private var vehicleDecalMeshes: Map<VehicleType, TexturedGpuMesh> = emptyMap()
   private var glbVehicleMeshes: Map<VehicleType, GlbStaticModel> = emptyMap()
+  private var policeGlbModel: GlbStaticModel? = null
+  private var metroGlbFront: GlbStaticModel? = null
+  private var metroGlbWagon: GlbStaticModel? = null
   // Lighting captured each frame so textured-GLB vehicles can be drawn with a helper.
   private var frameLightDir = floatArrayOf(0f, 1f, 0.5f)
   private var frameSunColor = floatArrayOf(1f, 1f, 1f)
@@ -475,6 +482,12 @@ class BanglaWorldRenderer(
     ParkedVehicle(VehicleType.CNG, Vec3(-4.0f, 0f, -8f), 0f),
     ParkedVehicle(VehicleType.CAR, Vec3(4.0f, 0f, -20f), 3.14f),
     ParkedVehicle(VehicleType.VAN, Vec3(-5.5f, 0f, -20f), 0f), // GLB van near spawn
+    ParkedVehicle(VehicleType.SUPERCAR, Vec3(9.5f, 0f, -20f), 3.14f), // Mazda RX-7 near spawn
+    ParkedVehicle(VehicleType.SUV, Vec3(-9.5f, 0f, -20f), 0f),
+    ParkedVehicle(VehicleType.JEEP, Vec3(11f, 0f, 42f), 0.5f),
+    ParkedVehicle(VehicleType.PICKUP, Vec3(-11f, 0f, 42f), -0.3f),
+    ParkedVehicle(VehicleType.AMBULANCE, Vec3(58f, 0f, 98f), 1.57f),
+    ParkedVehicle(VehicleType.TRUCK, Vec3(-318f, 0f, -152f), -1.57f), // Gabtoli terminal
     ParkedVehicle(VehicleType.BUS, Vec3(-4.0f, 0f, 68f), 0f),
     ParkedVehicle(VehicleType.RICKSHAW, Vec3(58f, 0f, 82f), 1.2f),
     ParkedVehicle(VehicleType.BICYCLE, Vec3(54f, 0f, -16f), -1.5f),
@@ -556,6 +569,10 @@ class BanglaWorldRenderer(
     // Dhaka Central Spine (x = 0, z = -15..200)
     AiTrafficAgent(VehicleType.RICKSHAW, Vec3(-2.8f, 0f, 5f), 0f, -15f, 195f, 1f, 5.2f, alongZ = true),
     AiTrafficAgent(VehicleType.VAN, Vec3(2.8f, 0f, 40f), 3.14f, -15f, 195f, -1f, 9.5f, alongZ = true),
+    AiTrafficAgent(VehicleType.SUV, Vec3(-2.8f, 0f, 150f), 0f, -15f, 195f, 1f, 10f, alongZ = true),
+    AiTrafficAgent(VehicleType.SUPERCAR, Vec3(2.8f, 0f, -300f), 3.14f, -660f, -155f, -1f, 16f, alongZ = true),
+    AiTrafficAgent(VehicleType.JEEP, Vec3(100f, 0f, -17.8f), -1.57f, -135f, 430f, -1f, 11f, alongZ = false),
+    AiTrafficAgent(VehicleType.PICKUP, Vec3(-3.2f, 0f, 420f), 0f, 255f, 725f, 1f, 12f, alongZ = true),
     AiTrafficAgent(VehicleType.CNG, Vec3(2.8f, 0f, 120f), 3.14f, -15f, 195f, -1f, 9.5f, alongZ = true),
     AiTrafficAgent(VehicleType.BUS, Vec3(-2.8f, 0f, 65f), 0f, -15f, 195f, 1f, 8.2f, alongZ = true),
     // Dhaka West Sangsad Bypass & North Highway
@@ -3030,12 +3047,33 @@ class BanglaWorldRenderer(
   private fun loadGlbVehicleMeshes(): Map<VehicleType, GlbStaticModel> {
     val ctx = context ?: return emptyMap()
     val result = mutableMapOf<VehicleType, GlbStaticModel>()
-    GlbStaticModel.loadFromAsset(ctx, "vehicles/sports_car.glb", targetLength = 4.6f)?.let {
-      result[VehicleType.CAR] = it
+    // (type, asset, target length in metres, yaw correction to face +Z)
+    val specs = listOf(
+      Triple(VehicleType.CAR, "vehicles/sports_car.glb", 4.6f to 0f),
+      Triple(VehicleType.VAN, "vehicles/van.glb", 5.0f to 0f),
+      Triple(VehicleType.BUS, "vehicles/bus.glb", 6.9f to 0f),
+      Triple(VehicleType.MOTORBIKE, "vehicles/motorcycle.glb", 2.25f to 0f),
+      Triple(VehicleType.BICYCLE, "vehicles/bicycle.glb", 1.75f to 90f),
+      Triple(VehicleType.TANK, "vehicles/tank.glb", 5.6f to 0f),
+      Triple(VehicleType.HELICOPTER, "vehicles/helicopter.glb", 7.0f to 0f),
+      Triple(VehicleType.BOAT, "vehicles/boat.glb", 7.5f to 0f),
+      Triple(VehicleType.SUPERCAR, "vehicles/mazda_rx7.glb", 4.5f to 0f),
+      Triple(VehicleType.SUV, "vehicles/suv.glb", 4.5f to 0f),
+      Triple(VehicleType.PICKUP, "vehicles/pickup.glb", 5.2f to 0f),
+      Triple(VehicleType.JEEP, "vehicles/jeep.glb", 4.6f to 0f),
+      Triple(VehicleType.TRUCK, "vehicles/truck.glb", 5.4f to 0f),
+      Triple(VehicleType.AMBULANCE, "vehicles/ambulance.glb", 4.6f to 0f),
+    )
+    for ((type, path, size) in specs) {
+      GlbStaticModel.loadFromAsset(ctx, path, targetLength = size.first, yawCorrectionDeg = size.second)?.let {
+        result[type] = it
+      }
     }
-    GlbStaticModel.loadFromAsset(ctx, "vehicles/van.glb", targetLength = 5.0f)?.let {
-      result[VehicleType.VAN] = it
-    }
+    // Police pursuit car (Quaternius Cop car replaces the procedural cruiser).
+    policeGlbModel = GlbStaticModel.loadFromAsset(ctx, "vehicles/police_car.glb", targetLength = 4.2f)
+    // High-speed metro train segments (length axis is X in the source files).
+    metroGlbFront = GlbStaticModel.loadFromAsset(ctx, "train/highspeed_front.glb", targetLength = 9f, yawCorrectionDeg = 90f)
+    metroGlbWagon = GlbStaticModel.loadFromAsset(ctx, "train/highspeed_wagon.glb", targetLength = 9f, yawCorrectionDeg = 90f)
     return result
   }
 
@@ -3230,15 +3268,25 @@ class BanglaWorldRenderer(
       } else {
         if (train.dir > 0) PI.toFloat() * 0.5f else -PI.toFloat() * 0.5f
       }
-      drawAt(
-        metroTrainMesh,
-        tx,
-        train.deckY + 0.5f,
-        tz,
-        tYaw,
-        emissive = if (isNight) 0.35f else 0f,
-        surfaceMode = 3f,
-      )
+      val frontGlb = metroGlbFront
+      val wagonGlb = metroGlbWagon
+      if (frontGlb != null && wagonGlb != null) {
+        // Two 9m GLB segments (nose + wagon) centred on the train position.
+        val fx = sin(tYaw); val fz = cos(tYaw)
+        val ty = train.deckY + 0.5f
+        drawGlbVehicleAt(frontGlb, tx + fx * 4.5f, ty, tz + fz * 4.5f, tYaw)
+        drawGlbVehicleAt(wagonGlb, tx - fx * 4.5f, ty, tz - fz * 4.5f, tYaw)
+      } else {
+        drawAt(
+          metroTrainMesh,
+          tx,
+          train.deckY + 0.5f,
+          tz,
+          tYaw,
+          emissive = if (isNight) 0.35f else 0f,
+          surfaceMode = 3f,
+        )
+      }
     }
 
     // Draw Parked/Driven Vehicles (GLB model when available, else procedural mesh)
@@ -3294,7 +3342,12 @@ class BanglaWorldRenderer(
           }
         }
         u.isCar -> {
-          drawAt(policeCarMesh, u.pos.x, u.pos.y, u.pos.z, u.yawRad, emissive = sirenPulse, surfaceMode = 3f)
+          val copGlb = policeGlbModel
+          if (copGlb != null) {
+            drawGlbVehicleAt(copGlb, u.pos.x, u.pos.y, u.pos.z, u.yawRad)
+          } else {
+            drawAt(policeCarMesh, u.pos.x, u.pos.y, u.pos.z, u.yawRad, emissive = sirenPulse, surfaceMode = 3f)
+          }
         }
         else -> {
           drawCharacter(u.pos.x, u.pos.y, u.pos.z, u.yawRad, u.walkCycle, 0xFF1A2B4C, 0xFF0F172A, hasHelmet = false, seatedMode = null)
