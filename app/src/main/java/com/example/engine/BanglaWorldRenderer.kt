@@ -54,6 +54,20 @@ data class ParkedVehicle(
   var hp: Float = maxHp,
 )
 
+/** A living GLB placement: skinned model + animation clip + optional patrol walk. */
+private data class AnimatedPlacement(
+  val assetPath: String,
+  val x: Float,
+  val z: Float,
+  val yawDeg: Float,
+  val clipPrefs: List<String>,
+  val phase: Float = 0f,
+  val patrolLen: Float = 0f,
+  val patrolSpeed: Float = 0f,
+  val fixedY: Float? = null,
+  val bobAmp: Float = 0f,
+)
+
 data class SmokeParticle(
   val x: Float,
   var y: Float,
@@ -283,6 +297,29 @@ class BanglaWorldRenderer(
   private var metroGlbFront: GlbStaticModel? = null
   private var metroGlbWagon: GlbStaticModel? = null
   private var cityGlbModels: Map<String, GlbStaticModel> = emptyMap()
+  private var animatedModels: Map<String, GlbAnimatedModel> = emptyMap()
+  private var soldierModel: GlbStaticModel? = null
+  private val soldierPlacements = listOf(
+    Triple(-166f, -158f, 30f),
+    Triple(-158f, -168f, -120f),
+  )
+  private val animatedPlacements = listOf(
+    AnimatedPlacement("animals/cow.glb", 45f, 745f, 40f, listOf("Idle", "Eating"), phase = 1.3f),
+    AnimatedPlacement("animals/cow.glb", -38f, 742f, -70f, listOf("Idle_2", "Idle"), phase = 4.1f),
+    AnimatedPlacement("animals/horse.glb", 600f, 875f, 100f, listOf("Idle", "Walk"), phase = 2.2f),
+    AnimatedPlacement("animals/deer.glb", 405f, -55f, 80f, listOf("Idle", "Eating"), phase = 0.7f),
+    AnimatedPlacement("animals/donkey.glb", -430f, 18f, 20f, listOf("Idle", "Eating"), phase = 3.4f),
+    AnimatedPlacement("animals/shiba.glb", 9f, 26f, 0f, listOf("Walk", "Idle"), phase = 0.2f, patrolLen = 12f, patrolSpeed = 1.3f),
+    AnimatedPlacement("animals/fox.glb", -235f, 975f, 0f, listOf("Idle", "Walk"), phase = 5.1f),
+    AnimatedPlacement("npcs/animated_woman.glb", 8f, 24f, 0f, listOf("CharacterArmature|Walk", "Walk", "Walking", "Idle"), phase = 0.9f, patrolLen = 14f, patrolSpeed = 1.25f),
+    AnimatedPlacement("npcs/man.glb", -95f, 124f, 90f, listOf("HumanArmature|Man_Walk", "Man_Walk", "Walk", "Man_Idle"), phase = 2.8f, patrolLen = 18f, patrolSpeed = 1.3f),
+    AnimatedPlacement("npcs/adventurer.glb", 585f, 845f, 90f, listOf("CharacterArmature|Walk", "Walk", "Idle"), phase = 1.7f, patrolLen = 20f, patrolSpeed = 1.4f),
+    AnimatedPlacement("fish/dolphin.glb", 695f, 905f, 90f, listOf("Swim"), phase = 0f, patrolLen = 14f, patrolSpeed = 1.5f, fixedY = -0.35f, bobAmp = 0.15f),
+    AnimatedPlacement("fish/shark.glb", 765f, 1085f, 180f, listOf("Swim"), phase = 2f, patrolLen = 16f, patrolSpeed = 1.7f, fixedY = -0.5f, bobAmp = 0.12f),
+    AnimatedPlacement("fish/whale.glb", 815f, 1140f, 270f, listOf("Swim"), phase = 4f, patrolLen = 20f, patrolSpeed = 0.9f, fixedY = -0.8f, bobAmp = 0.2f),
+    AnimatedPlacement("fish/fish.glb", 130f, 8f, 0f, listOf("Swim"), phase = 1.1f, patrolLen = 10f, patrolSpeed = 1.1f, fixedY = -0.25f, bobAmp = 0.07f),
+    AnimatedPlacement("fish/fish.glb", -92f, 232f, 90f, listOf("Swim"), phase = 3.3f, patrolLen = 12f, patrolSpeed = 1.3f, fixedY = -0.25f, bobAmp = 0.07f),
+  )
   // Lighting captured each frame so textured-GLB vehicles can be drawn with a helper.
   private var frameLightDir = floatArrayOf(0f, 1f, 0.5f)
   private var frameSunColor = floatArrayOf(1f, 1f, 1f)
@@ -824,6 +861,7 @@ class BanglaWorldRenderer(
     vehicleMeshes = DynamicMeshFactory.buildAllVehicleMeshes()
     glbVehicleMeshes = loadGlbVehicleMeshes()
     cityGlbModels = loadCityGlbModels()
+    animatedModels = loadAnimatedModels()
     vehicleDecalMeshes = StreetSignAtlas.buildVehicleDecalMeshes()
     playerMeshes = DynamicMeshFactory.buildPlayerMeshSet()
     glbModel = null
@@ -3044,6 +3082,38 @@ class BanglaWorldRenderer(
     return if (x > 450f) Vec3(580f, 0f, z.coerceIn(720f, 960f)) else Vec3(-108f, 0f, 198f)
   }
 
+  // Loads animated animals/fish/NPCs (normalized by height, fish by length)
+  // plus the static soldier guards. Failures fall back to no model for that asset.
+  private fun loadAnimatedModels(): Map<String, GlbAnimatedModel> {
+    val ctx = context ?: return emptyMap()
+    val result = mutableMapOf<String, GlbAnimatedModel>()
+    // (asset, targetHeight, targetLength) — 0f means unused.
+    val specs = listOf(
+      Triple("animals/cow.glb", 1.55f, 0f),
+      Triple("animals/horse.glb", 2.0f, 0f),
+      Triple("animals/deer.glb", 1.6f, 0f),
+      Triple("animals/donkey.glb", 1.4f, 0f),
+      Triple("animals/shiba.glb", 0.45f, 0f),
+      Triple("animals/fox.glb", 0.55f, 0f),
+      Triple("fish/dolphin.glb", 0f, 2.4f),
+      Triple("fish/shark.glb", 0f, 3.2f),
+      Triple("fish/whale.glb", 0f, 9f),
+      Triple("fish/fish.glb", 0f, 0.7f),
+      Triple("npcs/adventurer.glb", 1.85f, 0f),
+      Triple("npcs/animated_woman.glb", 1.7f, 0f),
+      Triple("npcs/man.glb", 1.8f, 0f),
+    )
+    for ((path, th, tl) in specs) {
+      GlbAnimatedModel.loadFromAsset(
+        ctx, path,
+        targetHeight = if (th > 0f) th else null,
+        targetLength = if (tl > 0f) tl else null,
+      )?.let { result[path] = it }
+    }
+    soldierModel = GlbStaticModel.loadFromAsset(ctx, "npcs/soldier.glb", targetHeight = 1.85f)
+    return result
+  }
+
   // Loads (once) every GLB city asset actually used by the current placements.
   private fun loadCityGlbModels(): Map<String, GlbStaticModel> {
     val ctx = context ?: return emptyMap()
@@ -3287,6 +3357,49 @@ class BanglaWorldRenderer(
         GLES20.glUniformMatrix4fv(texturedShader.uMvpLoc, 1, false, mvpMatrix, 0)
         GLES20.glUniformMatrix4fv(texturedShader.uModelLoc, 1, false, modelMatrix, 0)
         model.draw(texturedShader)
+      }
+
+      // Animated GLB life: animals, fish and NPC characters (skin + clip playback).
+      GLES20.glUniform1f(texturedShader.uEmissiveLoc, 0.03f)
+      for (p in animatedPlacements) {
+        val model = animatedModels[p.assetPath] ?: continue
+        var px = p.x; var pz = p.z; var yawDeg = p.yawDeg
+        if (p.patrolLen > 0.001f && p.patrolSpeed > 0.001f) {
+          val cycleLen = p.patrolLen * 2f
+          var cyc = ((shaderTimeSec * p.patrolSpeed + p.phase) % cycleLen + cycleLen) % cycleLen
+          val forward = cyc < p.patrolLen
+          val off = if (forward) cyc else cycleLen - cyc
+          val rad = Math.toRadians(p.yawDeg.toDouble()).toFloat()
+          px = p.x + sin(rad) * off
+          pz = p.z + cos(rad) * off
+          yawDeg = if (forward) p.yawDeg else p.yawDeg + 180f
+        }
+        if (Math3D.dist2D(playerPos.x, playerPos.z, px, pz) > 130f) continue
+        val baseY = p.fixedY ?: DhakaWorldBuilder.getTerrainHeight(px, pz)
+        val bobY = if (p.bobAmp > 0f) sin(shaderTimeSec * 0.9f + p.phase * 3f) * p.bobAmp else 0f
+        model.updatePoseAndSkin(model.findClip(p.clipPrefs), shaderTimeSec + p.phase)
+        Matrix.setIdentityM(modelMatrix, 0)
+        Matrix.translateM(modelMatrix, 0, px, baseY + bobY, pz)
+        if (abs(yawDeg) > 0.001f) {
+          Matrix.rotateM(modelMatrix, 0, yawDeg, 0f, 1f, 0f)
+        }
+        Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+        GLES20.glUniformMatrix4fv(texturedShader.uMvpLoc, 1, false, mvpMatrix, 0)
+        GLES20.glUniformMatrix4fv(texturedShader.uModelLoc, 1, false, modelMatrix, 0)
+        model.draw(texturedShader)
+      }
+      // Static soldier guards at the cantonment tank base.
+      soldierModel?.let { sm ->
+        for ((sx, sz, syaw) in soldierPlacements) {
+          if (Math3D.dist2D(playerPos.x, playerPos.z, sx, sz) > 130f) continue
+          Matrix.setIdentityM(modelMatrix, 0)
+          Matrix.translateM(modelMatrix, 0, sx, DhakaWorldBuilder.getTerrainHeight(sx, sz), sz)
+          Matrix.rotateM(modelMatrix, 0, syaw, 0f, 1f, 0f)
+          Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+          GLES20.glUniformMatrix4fv(texturedShader.uMvpLoc, 1, false, mvpMatrix, 0)
+          GLES20.glUniformMatrix4fv(texturedShader.uModelLoc, 1, false, modelMatrix, 0)
+          sm.draw(texturedShader)
+        }
       }
       GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
       GLES20.glUseProgram(shader.programId)
