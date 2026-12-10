@@ -28,6 +28,14 @@ object AssetPackManifest {
       url = "https://github.com/jhsoft-anik/Bangla-World/releases/download/assetpacks-v1/jo-land-nature-v1.zip",
       sizeBytes = 12_013_354L,
     ),
+    RequiredPack(
+      name = "nature-v2",
+      titleBn = "প্রকৃতি প্যাক ২",
+      descBn = "আল্টিমেট নেচারের বাড়তি গাছ, পাম, বার্চ, ম্যাপল ও পাথর",
+      version = "1",
+      url = "https://github.com/jhsoft-anik/Bangla-World/releases/download/assetpacks-v1/jo-land-nature-v2.zip",
+      sizeBytes = 19_417_355L,
+    ),
   )
 
   val totalSizeBytes: Long get() = requiredPacks.sumOf { it.sizeBytes }

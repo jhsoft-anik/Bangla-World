@@ -128,13 +128,14 @@ class GlbStaticModel private constructor(
       targetLength: Float = 4f,
       yawCorrectionDeg: Float = 0f,
       targetHeight: Float? = null,
+      onlyMeshIndex: Int? = null,
     ): GlbStaticModel? {
       val bytes = runCatching {
         context.assets.open(assetPath).use { it.readBytes() }
       }.onFailure {
         Log.e(TAG, "Failed to open GLB asset $assetPath", it)
       }.getOrNull() ?: return null
-      return loadFromBytes(bytes, targetLength, yawCorrectionDeg, targetHeight)
+      return loadFromBytes(bytes, targetLength, yawCorrectionDeg, targetHeight, onlyMeshIndex)
     }
 
     /** Loads a GLB from a downloaded asset-pack file (on-demand packs). */
@@ -143,11 +144,12 @@ class GlbStaticModel private constructor(
       targetLength: Float = 4f,
       yawCorrectionDeg: Float = 0f,
       targetHeight: Float? = null,
+      onlyMeshIndex: Int? = null,
     ): GlbStaticModel? {
       val bytes = runCatching { file.readBytes() }.onFailure {
         Log.e(TAG, "Failed to read GLB file ${file.path}", it)
       }.getOrNull() ?: return null
-      return loadFromBytes(bytes, targetLength, yawCorrectionDeg, targetHeight)
+      return loadFromBytes(bytes, targetLength, yawCorrectionDeg, targetHeight, onlyMeshIndex)
     }
 
     private fun loadFromBytes(
@@ -155,9 +157,10 @@ class GlbStaticModel private constructor(
       targetLength: Float,
       yawCorrectionDeg: Float,
       targetHeight: Float?,
+      onlyMeshIndex: Int?,
     ): GlbStaticModel? {
       return runCatching {
-        val prepared = parseGlbBytes(bytes, targetLength, targetHeight, yawCorrectionDeg)
+        val prepared = parseGlbBytes(bytes, targetLength, targetHeight, yawCorrectionDeg, onlyMeshIndex)
         uploadToGpu(prepared)
       }.onFailure {
         Log.e(TAG, "Failed to load static GLB bytes", it)
@@ -253,7 +256,13 @@ class GlbStaticModel private constructor(
       return GlbStaticModel(gpuPrims, texIds, prepared.sizeX, prepared.sizeY, prepared.sizeZ)
     }
 
-    private fun parseGlbBytes(bytes: ByteArray, targetLength: Float, targetHeight: Float?, yawCorrectionDeg: Float): PreparedStaticModel {
+    private fun parseGlbBytes(
+      bytes: ByteArray,
+      targetLength: Float,
+      targetHeight: Float?,
+      yawCorrectionDeg: Float,
+      onlyMeshIndex: Int?,
+    ): PreparedStaticModel {
       val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
       val magic = header.getInt()
       val version = header.getInt()
@@ -404,6 +413,7 @@ class GlbStaticModel private constructor(
       val tmpOut = FloatArray(4)
 
       fun processMesh(meshIdx: Int, globalMat: FloatArray) {
+        if (onlyMeshIndex != null && meshIdx != onlyMeshIndex) return
         if (meshIdx !in 0 until meshesArr.length()) return
         val mesh = meshesArr.getJSONObject(meshIdx)
         val primsArr = mesh.getJSONArray("primitives")

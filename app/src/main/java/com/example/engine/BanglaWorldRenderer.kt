@@ -3163,9 +3163,18 @@ class BanglaWorldRenderer(
 
   private fun loadCitySpec(ctx: Context, spec: CityAssetSpec): GlbStaticModel? {
     return if (spec.path.startsWith("packs/")) {
-      val rel = spec.path.removePrefix("packs/")
-      val file = AssetPackDownloader(ctx).resolveFile(AssetPackManifest.NATURE_PACK_NAME, rel)
-      if (file != null) GlbStaticModel.loadFromFile(file, targetHeight = spec.refHeight) else null
+      // Path form: packs/<packName>/<relative file>[#meshIndex]
+      val afterPacks = spec.path.removePrefix("packs/")
+      val packName = afterPacks.substringBefore("/")
+      val rest = afterPacks.substringAfter("/", "")
+      val rel = rest.substringBefore("#")
+      val meshIdx = rest.substringAfter("#", null)?.toIntOrNull()
+      val file = AssetPackDownloader(ctx).resolveFile(packName, rel)
+      if (file != null) {
+        GlbStaticModel.loadFromFile(file, targetHeight = spec.refHeight, onlyMeshIndex = meshIdx)
+      } else {
+        null
+      }
     } else {
       GlbStaticModel.loadFromAsset(ctx, spec.path, targetHeight = spec.refHeight)
     }
