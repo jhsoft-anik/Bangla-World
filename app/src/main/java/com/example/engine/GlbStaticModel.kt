@@ -129,12 +129,38 @@ class GlbStaticModel private constructor(
       yawCorrectionDeg: Float = 0f,
       targetHeight: Float? = null,
     ): GlbStaticModel? {
+      val bytes = runCatching {
+        context.assets.open(assetPath).use { it.readBytes() }
+      }.onFailure {
+        Log.e(TAG, "Failed to open GLB asset $assetPath", it)
+      }.getOrNull() ?: return null
+      return loadFromBytes(bytes, targetLength, yawCorrectionDeg, targetHeight)
+    }
+
+    /** Loads a GLB from a downloaded asset-pack file (on-demand packs). */
+    fun loadFromFile(
+      file: java.io.File,
+      targetLength: Float = 4f,
+      yawCorrectionDeg: Float = 0f,
+      targetHeight: Float? = null,
+    ): GlbStaticModel? {
+      val bytes = runCatching { file.readBytes() }.onFailure {
+        Log.e(TAG, "Failed to read GLB file ${file.path}", it)
+      }.getOrNull() ?: return null
+      return loadFromBytes(bytes, targetLength, yawCorrectionDeg, targetHeight)
+    }
+
+    private fun loadFromBytes(
+      bytes: ByteArray,
+      targetLength: Float,
+      yawCorrectionDeg: Float,
+      targetHeight: Float?,
+    ): GlbStaticModel? {
       return runCatching {
-        val bytes = context.assets.open(assetPath).use { it.readBytes() }
         val prepared = parseGlbBytes(bytes, targetLength, targetHeight, yawCorrectionDeg)
         uploadToGpu(prepared)
       }.onFailure {
-        Log.e(TAG, "Failed to load static GLB $assetPath", it)
+        Log.e(TAG, "Failed to load static GLB bytes", it)
       }.getOrNull()
     }
 

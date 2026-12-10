@@ -299,6 +299,7 @@ class BanglaWorldRenderer(
   private var cityGlbModels: Map<String, GlbStaticModel> = emptyMap()
   private var animatedModels: Map<String, GlbAnimatedModel> = emptyMap()
   private var soldierModel: GlbStaticModel? = null
+  private var glbWeaponModels: Map<WeaponType, GlbStaticModel> = emptyMap()
   private val soldierPlacements = listOf(
     Triple(-166f, -158f, 30f),
     Triple(-158f, -168f, -120f),
@@ -862,6 +863,7 @@ class BanglaWorldRenderer(
     glbVehicleMeshes = loadGlbVehicleMeshes()
     cityGlbModels = loadCityGlbModels()
     animatedModels = loadAnimatedModels()
+    glbWeaponModels = loadGlbWeaponModels()
     vehicleDecalMeshes = StreetSignAtlas.buildVehicleDecalMeshes()
     playerMeshes = DynamicMeshFactory.buildPlayerMeshSet()
     glbModel = null
@@ -3114,6 +3116,27 @@ class BanglaWorldRenderer(
     return result
   }
 
+  // Hand-held GLB weapons (Ultimate Guns picks). Source models face +X with
+  // the barrel at +X, so yaw -90 maps them onto the game's +Z forward.
+  // RPG/FIST keep the procedural mesh (no suitable GLB in the packs).
+  private fun loadGlbWeaponModels(): Map<WeaponType, GlbStaticModel> {
+    val ctx = context ?: return emptyMap()
+    val result = mutableMapOf<WeaponType, GlbStaticModel>()
+    GlbStaticModel.loadFromAsset(ctx, "weapons/pistol.glb", targetLength = 0.38f, yawCorrectionDeg = -90f)?.let {
+      result[WeaponType.PISTOL] = it
+    }
+    GlbStaticModel.loadFromAsset(ctx, "weapons/shotgun.glb", targetLength = 1.05f, yawCorrectionDeg = -90f)?.let {
+      result[WeaponType.SHOTGUN] = it
+    }
+    GlbStaticModel.loadFromAsset(ctx, "weapons/assault_rifle.glb", targetLength = 0.95f, yawCorrectionDeg = -90f)?.let {
+      result[WeaponType.ASSAULT_RIFLE] = it
+    }
+    GlbStaticModel.loadFromAsset(ctx, "weapons/sniper_rifle.glb", targetLength = 1.15f, yawCorrectionDeg = -90f)?.let {
+      result[WeaponType.SNIPER] = it
+    }
+    return result
+  }
+
   // Loads (once) every GLB city asset actually used by the current placements.
   private fun loadCityGlbModels(): Map<String, GlbStaticModel> {
     val ctx = context ?: return emptyMap()
@@ -3578,7 +3601,7 @@ class BanglaWorldRenderer(
           val wx = px + lxHand * cos(playerYaw) + lzHand * sin(playerYaw)
           val wz = pz - lxHand * sin(playerYaw) + lzHand * cos(playerYaw)
           val gunScale = if (equippedWeapon == WeaponType.RPG || equippedWeapon == WeaponType.ASSAULT_RIFLE) 1.45f else 1.0f
-          drawScaledAt(weaponMesh, wx, py + lyHand, wz, playerYaw, gunScale, emissive = 0f, tint = floatArrayOf(1f, 1f, 1f))
+          drawHeldWeapon(equippedWeapon, wx, py + lyHand, wz, playerYaw, gunScale)
         }
       } else {
         drawCharacter(
@@ -3596,7 +3619,7 @@ class BanglaWorldRenderer(
           val wx = px + cos(playerYaw) * 0.38f + sin(playerYaw) * 0.24f
           val wz = pz - sin(playerYaw) * 0.38f + cos(playerYaw) * 0.24f
           val gunScale = if (equippedWeapon == WeaponType.RPG || equippedWeapon == WeaponType.ASSAULT_RIFLE) 1.45f else 1.0f
-          drawScaledAt(weaponMesh, wx, py + 1.16f, wz, playerYaw, gunScale, emissive = 0f, tint = floatArrayOf(1f, 1f, 1f))
+          drawHeldWeapon(equippedWeapon, wx, py + 1.16f, wz, playerYaw, gunScale)
         }
       }
     }
@@ -3815,6 +3838,50 @@ class BanglaWorldRenderer(
     GLES20.glUniform1f(shader.uSurfaceModeLoc, 3f)
     GLES20.glUniform3f(shader.uTintLoc, tint[0], tint[1], tint[2])
     mesh.draw(shader)
+  }
+
+  /** Player-held weapon: GLB model when available, else the procedural mesh. */
+  private fun drawHeldWeapon(
+    type: WeaponType,
+    x: Float,
+    y: Float,
+    z: Float,
+    yawRad: Float,
+    gunScale: Float,
+  ) {
+    val model = glbWeaponModels[type]
+    if (model == null) {
+      drawScaledAt(weaponMesh, x, y, z, yawRad, gunScale, emissive = 0f, tint = floatArrayOf(1f, 1f, 1f))
+      return
+    }
+    // Shift the centred model forward so the grip sits at the hand point.
+    val gripShift = when (type) {
+      WeaponType.PISTOL -> 0.11f
+      WeaponType.SHOTGUN -> 0.16f
+      WeaponType.SNIPER -> 0.23f
+      else -> 0.11f
+    }
+    GLES20.glUseProgram(texturedShader.programId)
+    GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+    GLES20.glUniform1i(texturedShader.uTextureLoc, 0)
+    GLES20.glUniform3f(texturedShader.uLightDirLoc, frameLightDir[0], frameLightDir[1], frameLightDir[2])
+    GLES20.glUniform3f(texturedShader.uSunColorLoc, frameSunColor[0], frameSunColor[1], frameSunColor[2])
+    GLES20.glUniform3f(texturedShader.uAmbientColorLoc, frameAmbientColor[0], frameAmbientColor[1], frameAmbientColor[2])
+    GLES20.glUniform3f(texturedShader.uFogColorLoc, frameFogColor[0], frameFogColor[1], frameFogColor[2])
+    GLES20.glUniform1f(texturedShader.uFogDensityLoc, frameFogDensity)
+    GLES20.glUniform1f(texturedShader.uEmissiveLoc, 0.04f)
+    Matrix.setIdentityM(modelMatrix, 0)
+    Matrix.translateM(modelMatrix, 0, x, y, z)
+    if (abs(yawRad) > 0.0001f) {
+      Matrix.rotateM(modelMatrix, 0, Math.toDegrees(yawRad.toDouble()).toFloat(), 0f, 1f, 0f)
+    }
+    Matrix.translateM(modelMatrix, 0, 0f, -0.08f, gripShift)
+    Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+    GLES20.glUniformMatrix4fv(texturedShader.uMvpLoc, 1, false, mvpMatrix, 0)
+    GLES20.glUniformMatrix4fv(texturedShader.uModelLoc, 1, false, modelMatrix, 0)
+    model.draw(texturedShader)
+    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
+    GLES20.glUseProgram(shader.programId)
   }
 
   private fun drawGlbVehicleAt(

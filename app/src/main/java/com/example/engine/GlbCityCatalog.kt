@@ -102,6 +102,7 @@ object GlbCityCatalog {
     CityAssetSpec("city/props/prop_gazebo.glb", "PROP", 5.81f, 6.65f, 5.81f, 3.2f),
     CityAssetSpec("city/props/prop_fountain.glb", "PROP", 1.82f, 2.43f, 1.82f, 2.2f),
     CityAssetSpec("city/props/prop_statue.glb", "PROP", 1.72f, 1.62f, 1.35f, 2.4f),
+    CityAssetSpec("city/props/prop_vending.glb", "PROP", 5.04f, 9.71f, 5.26f, 1.9f),
   )
 
   private val byPath: Map<String, CityAssetSpec> = specs.associateBy { it.path }

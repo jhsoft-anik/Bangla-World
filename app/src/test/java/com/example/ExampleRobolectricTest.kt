@@ -8,6 +8,7 @@ import com.example.engine.Math3D
 import com.example.engine.SpatialColliderGrid
 import com.example.engine.Vec3
 import com.example.game.BanglaWorldCatalog
+import com.example.game.AssetPackDownloader
 import com.example.game.GamePersistence
 import com.example.game.GitHubUpdater
 import com.example.game.WorldZone
@@ -22,6 +23,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -155,5 +160,31 @@ class ExampleRobolectricTest {
     assertTrue(updater.isNewerVersion("1.0.10", "1.0.2"))
     assertFalse(updater.isNewerVersion("1.0.0", "1.0.0"))
     assertFalse(updater.isNewerVersion("1.0.1", "1.0.2"))
+  }
+
+  @Test
+  fun `asset pack unzip rejects path traversal`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val dir = File(context.cacheDir, "packtest").apply { mkdirs() }
+    val zipFile = File(dir, "evil.zip")
+    ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
+      zos.putNextEntry(ZipEntry("vehicles/car.glb"))
+      zos.write(byteArrayOf(1, 2, 3))
+      zos.closeEntry()
+      zos.putNextEntry(ZipEntry("../evil.txt"))
+      zos.write("x".toByteArray())
+      zos.closeEntry()
+    }
+    val dest = File(dir, "out")
+    val downloader = AssetPackDownloader(context)
+    var rejected = false
+    try {
+      downloader.unzipSafely(zipFile, dest)
+    } catch (e: IllegalArgumentException) {
+      rejected = true
+    }
+    assertTrue("zip-slip entry must be rejected", rejected)
+    assertTrue(File(dest, "vehicles/car.glb").exists())
+    assertFalse(File(dir, "evil.txt").exists())
   }
 }

@@ -2283,7 +2283,7 @@ object DhakaWorldBuilder {
     // 4. Dense Dhaka Buildings (GLB): City Kit / City Pack models on the
     //    same deterministic grid, road/landmark-safe via canPlaceBox below.
     var placedCount = 0
-    val maxGlbBuildings = if (extraDetail) 165 else 95
+    val maxGlbBuildings = if (extraDetail) 230 else 130
 
     var gz = -260f
     while (gz <= 190f && placedCount < maxGlbBuildings) {
@@ -2409,6 +2409,7 @@ object DhakaWorldBuilder {
 
     // Trees across regional zones.
     val treeSpecs = GlbCityCatalog.byCategory("TREE")
+    val bushSpec = GlbCityCatalog.specFor("city/nature/megakit_bush.glb")
     var treeCount = 0
     for (zb in zoneBoxes) {
       var gz = zb.minZ
@@ -2422,7 +2423,7 @@ object DhakaWorldBuilder {
             val zoneHere = zoneForCoord(cx, cz)
             val terrH = getTerrainHeight(cx, cz)
             if (zones.contains(zoneHere) && zoneHere != WorldZone.DHAKA && terrH < 80f) {
-              val spec = treeSpecs[hash % treeSpecs.size]
+              val spec = if (hash % 5 == 4 && bushSpec != null) bushSpec else treeSpecs[hash % treeSpecs.size]
               val jitter = 0.85f + (hash % 40) / 100f
               val (fw, fd) = GlbCityCatalog.footprint(spec, spec.refHeight * jitter, 0f)
               val half = maxOf(fw, fd) * 0.5f
@@ -2473,7 +2474,6 @@ object DhakaWorldBuilder {
 
     // Village house clusters around regional landmarks.
     val houseSpecs = GlbCityCatalog.byCategory("SMALL") + GlbCityCatalog.byCategory("PACK")
-    val bushSpec = GlbCityCatalog.specFor("city/nature/megakit_bush.glb")
     val ringOffsets = listOf(
       Pair(26f, 8f), Pair(-24f, 14f), Pair(12f, -26f), Pair(-18f, -22f), Pair(34f, -12f)
     )
@@ -2584,6 +2584,9 @@ object DhakaWorldBuilder {
     prop("city/props/prop_dumpster.glb", 20f, 44f, 20f, 1f, 1.2f, 0.8f, collide = true)
     prop("city/props/prop_stop_sign.glb", -6.8f, -44f, 0f, 1f, 0.5f, 0.5f, collide = false)
     prop("city/props/prop_stop_sign.glb", 6.8f, 110f, 180f, 1f, 0.5f, 0.5f, collide = false)
+    prop("city/props/prop_vending.glb", 12f, 44f, 180f, 1f, 0.7f, 0.7f, collide = true)
+    prop("city/props/prop_vending.glb", -14f, 100f, 0f, 1f, 0.7f, 0.7f, collide = true)
+    prop("city/props/prop_vending.glb", 52f, 130f, 270f, 1f, 0.7f, 0.7f, collide = true)
   }
 
   private fun buildStuntRampsAndGangCamps(
