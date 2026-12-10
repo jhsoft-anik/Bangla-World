@@ -3139,6 +3139,12 @@ class BanglaWorldRenderer(
     GlbStaticModel.loadFromAsset(ctx, "weapons/sniper_rifle.glb", targetLength = 1.15f, yawCorrectionDeg = -90f)?.let {
       result[WeaponType.SNIPER] = it
     }
+    GlbStaticModel.loadFromAsset(ctx, "weapons/submachine_gun.glb", targetLength = 0.68f, yawCorrectionDeg = -90f)?.let {
+      result[WeaponType.SMG] = it
+    }
+    GlbStaticModel.loadFromAsset(ctx, "weapons/revolver.glb", targetLength = 0.34f, yawCorrectionDeg = -90f)?.let {
+      result[WeaponType.REVOLVER] = it
+    }
     return result
   }
 
@@ -3399,7 +3405,9 @@ class BanglaWorldRenderer(
       GLES20.glUniform1f(texturedShader.uEmissiveLoc, 0.02f)
       val cityCullRange = if (graphicsQuality == GraphicsQuality.LOW) 130f else 200f
       worldBuild?.glbPlacements?.forEach { p ->
-        if (Math3D.dist2D(playerPos.x, playerPos.z, p.x, p.z) > cityCullRange) return@forEach
+        val cityDist = Math3D.dist2D(playerPos.x, playerPos.z, p.x, p.z)
+        if (cityDist > cityCullRange) return@forEach
+        if (p.assetPath.contains("/props/") && cityDist > 85f) return@forEach
         val model = cityGlbModels[p.assetPath] ?: return@forEach
         Matrix.setIdentityM(modelMatrix, 0)
         Matrix.translateM(modelMatrix, 0, p.x, p.y, p.z)
@@ -3493,11 +3501,19 @@ class BanglaWorldRenderer(
     for (v in worldVehicles) {
       if (Math3D.dist2D(playerPos.x, playerPos.z, v.pos.x, v.pos.z) > cullRange) continue
       val glbMesh = glbVehicleMeshes[v.type]
+      val meshSet = vehicleMeshes[v.type]
       if (glbMesh != null) {
         drawGlbVehicleAt(glbMesh, v.pos.x, v.pos.y, v.pos.z, v.yawRad)
+        // Spinning rotor overlay for the GLB helicopter (its baked rotor is static).
+        if (v.type == VehicleType.HELICOPTER) {
+          meshSet?.rotorMesh?.let { rotor ->
+            val spin = if (v.pos.y > 0.5f || abs(v.speed) > 1f) rotorAngle else 0.4f
+            drawAt(rotor, v.pos.x, v.pos.y + 1.62f, v.pos.z, v.yawRad + spin, emissive = 0f, surfaceMode = 3f)
+          }
+        }
         continue
       }
-      val meshSet = vehicleMeshes[v.type] ?: continue
+      if (meshSet == null) continue
       drawAt(meshSet.bodyMesh, v.pos.x, v.pos.y, v.pos.z, v.yawRad, emissive = 0f, surfaceMode = 3f)
       meshSet.rotorMesh?.let { rotor ->
         val ry = if (v.type == VehicleType.HELICOPTER) v.pos.y + 2.35f else v.pos.y + 1.15f
@@ -3888,7 +3904,9 @@ class BanglaWorldRenderer(
     // Shift the centred model forward so the grip sits at the hand point.
     val gripShift = when (type) {
       WeaponType.PISTOL -> 0.11f
+      WeaponType.REVOLVER -> 0.09f
       WeaponType.SHOTGUN -> 0.16f
+      WeaponType.SMG -> 0.08f
       WeaponType.SNIPER -> 0.23f
       else -> 0.11f
     }

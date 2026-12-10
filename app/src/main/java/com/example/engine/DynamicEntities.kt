@@ -271,6 +271,15 @@ object DynamicMeshFactory {
     mb.addBox(0f, 2.24f, -0.68f, 0.55f, 0.24f, 1.17f, 0xFF008751) // Emerald stripe
     mb.addBox(0f, 2.08f, -0.10f, 1.40f, 0.10f, 0.08f, 0xFFF4B400) // Gold front tassel bar
     mb.addBox(0f, 1.15f, 1.15f, 0.22f, 0.22f, 0.14f, 0xFFFFF59D) // Front lamp
+    // Curved canopy steps, side art panels, footrest, bell & rear mudguards
+    mb.addBox(0f, 2.02f, -0.02f, 1.36f, 0.16f, 0.30f, 0xFFD92B3A)
+    mb.addBox(0f, 1.90f, 0.14f, 1.34f, 0.14f, 0.26f, 0xFFD92B3A)
+    mb.addBox(-0.70f, 0.95f, -0.65f, 0.06f, 0.50f, 0.90f, 0xFFF4B400)
+    mb.addBox(0.70f, 0.95f, -0.65f, 0.06f, 0.50f, 0.90f, 0xFFF4B400)
+    mb.addBox(0f, 0.35f, -0.05f, 1.20f, 0.08f, 0.50f, 0xFF37474F)
+    mb.addCylinder(0.20f, 1.44f, 0.95f, 0.07f, 0.07f, 0.08f, 6, 0xFFF4B400)
+    mb.addBox(-0.78f, 0.94f, -0.75f, 0.36f, 0.08f, 0.95f, 0xFFD92B3A)
+    mb.addBox(0.78f, 0.94f, -0.75f, 0.36f, 0.08f, 0.95f, 0xFFD92B3A)
     return VehicleMeshSet(mb.buildGpuMesh())
   }
 
@@ -292,6 +301,17 @@ object DynamicMeshFactory {
     mb.addBox(0f, 1.90f, -0.10f, 1.48f, 0.22f, 2.35f, yellowTop)
     // Headlight
     mb.addBox(0f, 0.72f, 1.43f, 0.36f, 0.22f, 0.08f, 0xFFFFF59D)
+    // Passenger windows, rear door, roof markers, exhaust & mudflaps
+    mb.addBox(-0.73f, 1.42f, -0.75f, 0.06f, 0.60f, 1.10f, 0xFF90CAF9)
+    mb.addBox(0.73f, 1.42f, -0.75f, 0.06f, 0.60f, 1.10f, 0xFF90CAF9)
+    mb.addBox(0f, 1.00f, -1.34f, 1.28f, 1.30f, 0.08f, 0xFF14532D)
+    mb.addBox(0f, 1.30f, -1.39f, 0.80f, 0.50f, 0.06f, 0xFF90CAF9)
+    mb.addBox(-0.40f, 1.98f, 1.02f, 0.14f, 0.10f, 0.08f, 0xFFFFF59D)
+    mb.addBox(0f, 1.98f, 1.02f, 0.14f, 0.10f, 0.08f, 0xFFFFF59D)
+    mb.addBox(0.40f, 1.98f, 1.02f, 0.14f, 0.10f, 0.08f, 0xFFFFF59D)
+    mb.addCylinder(0.62f, 0.35f, -1.35f, 0.06f, 0.06f, 0.50f, 6, 0xFF263238)
+    mb.addBox(-0.72f, 0.25f, -1.25f, 0.30f, 0.40f, 0.06f, 0xFF1B1F23)
+    mb.addBox(0.72f, 0.25f, -1.25f, 0.30f, 0.40f, 0.06f, 0xFF1B1F23)
     return VehicleMeshSet(mb.buildGpuMesh())
   }
 
@@ -504,6 +524,13 @@ object DynamicMeshFactory {
       addBox(0f, 1.45f, 0.1f, 8.6f, 0.16f, 1.5f, 0xFF008751) // Main wings
       addBox(0f, 1.35f, -2.3f, 3.0f, 0.14f, 0.8f, 0xFFD92B3A) // Tail wing
       addBox(0f, 2.15f, -2.3f, 0.18f, 1.5f, 0.9f, 0xFFD92B3A) // Vertical stabilizer
+      addBox(0f, 1.72f, 1.15f, 0.95f, 0.42f, 1.25f, 0xFF81D4FA) // Canopy bubble
+      addBox(0f, 1.05f, 0f, 1.46f, 0.22f, 4.6f, 0xFFD92B3A) // Fuselage stripe
+      addBox(-4.15f, 1.45f, 0.1f, 0.50f, 0.34f, 1.3f, 0xFFD92B3A) // Wing-tip tank L
+      addBox(4.15f, 1.45f, 0.1f, 0.50f, 0.34f, 1.3f, 0xFFD92B3A) // Wing-tip tank R
+      addCylinder(-1.1f, 0.55f, -0.4f, 0.07f, 0.07f, 0.55f, 6, 0xFF90A4AE) // Gear struts
+      addCylinder(1.1f, 0.55f, -0.4f, 0.07f, 0.07f, 0.55f, 6, 0xFF90A4AE)
+      addCylinder(0f, 0.55f, 1.8f, 0.07f, 0.07f, 0.55f, 6, 0xFF90A4AE)
     }.buildGpuMesh()
 
     val prop = MeshBuilder(256).apply {

@@ -552,7 +552,7 @@ class GlbAnimatedModel private constructor(
             val uri = imgObj?.optString("uri", "") ?: ""
             val bmp = if (imgObj != null && uri.isEmpty() && imgObj.has("bufferView")) {
               val bv = bufferViews.getJSONObject(imgObj.getInt("bufferView"))
-              decodeScaledBitmap(bin, bv.optInt("byteOffset", 0), bv.getInt("byteLength"), maxDim = 1024)
+              decodeScaledBitmap(bin, bv.optInt("byteOffset", 0), bv.getInt("byteLength"), maxDim = 512)
             } else null
             if (bmp != null) {
               val newIdx = cpuTextures.size

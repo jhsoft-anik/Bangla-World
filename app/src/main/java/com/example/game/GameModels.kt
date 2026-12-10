@@ -69,6 +69,8 @@ enum class WeaponType(
   SHOTGUN("শটগান", "শটগান", "কাছ থেকে ৫টি বুলেটের ভয়ংকর ফায়ার", 30, 0.72f, 30f, 1600, 60f, spreadCount = 5, magSize = 6, reserveMax = 36, reloadSec = 1.55f),
   ASSAULT_RIFLE("AK রাইফেল", "রাইফেল", "অটোমেটিক দ্রুতগতির গুলি বর্ষণ", 34, 0.14f, 64f, 3000, 84f, magSize = 30, reserveMax = 150, reloadSec = 1.45f),
   SNIPER("স্নাইপার রাইফেল", "স্নাইপার", "জুম স্কোপ ও দূরপাল্লার ভয়ংকর ড্যামেজ", 145, 1.05f, 118f, 4400, 128f, magSize = 5, reserveMax = 30, reloadSec = 1.65f),
+  SMG("SMG", "SMG", "দ্রুতগতির সাব মেশিন গান — কাছাকাছি ঝড়", 24, 0.11f, 50f, 2600, 80f, spreadCount = 2, magSize = 30, reserveMax = 210, reloadSec = 1.6f),
+  REVOLVER("রিভলভার", "রিভলভার", "শক্তিশালী হ্যান্ড রিভলভার", 85, 0.5f, 44f, 1800, 72f, magSize = 6, reserveMax = 48, reloadSec = 2.2f),
   GRENADE("হ্যান্ড গ্রেনেড", "গ্রেনেড", "বিস্ফোরক ছোড়ার বোমা — গাড়ি ও গ্যাং উড়িয়ে দেয়", 170, 1.0f, 42f, 2400, 24f, explosiveRadius = 8.4f, magSize = 3, reserveMax = 15, reloadSec = 1.15f),
   RPG("রকেট লঞ্চার", "রকেট", "পুলিশের গাড়ি ও ট্যাংক বিস্ফোরণে সেরা", 140, 1.35f, 76f, 5800, 48f, explosiveRadius = 7.5f, magSize = 2, reserveMax = 10, reloadSec = 1.85f),
 }
