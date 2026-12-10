@@ -11,6 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.max
@@ -899,4 +900,3 @@ class GlbAnimatedModel private constructor(
     }
   }
 }
-                       
