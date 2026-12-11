@@ -1234,9 +1234,9 @@ class BanglaWorldRenderer(
               playerYaw + PI.toFloat() * 0.5f
             }
             val dashStep = 2.8f
-            val dashInInterior = playerPos.x in 1490f..1540f && playerPos.z in 1490f..1510f
+            val dashInInterior = playerPos.x in 1490f..1670f && playerPos.z in 1490f..1510f
             val dMinX = if (dashInInterior) 1492f else WORLD_MIN_X
-            val dMaxX = if (dashInInterior) 1538f else WORLD_MAX_X
+            val dMaxX = if (dashInInterior) 1662f else WORLD_MAX_X
             val dMinZ = if (dashInInterior) 1494f else WORLD_MIN_Z
             val dMaxZ = if (dashInInterior) 1506f else WORLD_MAX_Z
             val nx = (playerPos.x + sin(dashAngle) * dashStep).coerceIn(dMinX, dMaxX)
@@ -1863,9 +1863,9 @@ class BanglaWorldRenderer(
         val subSteps = ceil((totalStep / 0.35f).toDouble()).toInt().coerceIn(1, 3)
         val subDt = dt / subSteps
 
-        val inInteriorArea = playerPos.x in 1490f..1540f && playerPos.z in 1490f..1510f
+        val inInteriorArea = playerPos.x in 1490f..1670f && playerPos.z in 1490f..1510f
         val boundMinX = if (inInteriorArea) 1492f else WORLD_MIN_X
-        val boundMaxX = if (inInteriorArea) 1538f else WORLD_MAX_X
+        val boundMaxX = if (inInteriorArea) 1662f else WORLD_MAX_X
         val boundMinZ = if (inInteriorArea) 1494f else WORLD_MIN_Z
         val boundMaxZ = if (inInteriorArea) 1506f else WORLD_MAX_Z
         for (s in 0 until subSteps) {

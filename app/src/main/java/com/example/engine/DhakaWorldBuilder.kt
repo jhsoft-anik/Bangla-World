@@ -126,9 +126,8 @@ object DhakaWorldBuilder {
   }
 
   fun getTerrainHeight(x: Float, z: Float): Float {
-    // 0. Enterable interior sky-platform rooms (JO Land interiors).
-    if (x in 1492f..1508f && z in 1494f..1506f) return 120f
-    if (x in 1523f..1537f && z in 1494.5f..1505.5f) return 120f
+    // 0. Enterable interior sky-platform rooms (JO Land interiors strip).
+    if (x in 1492f..1662f && z in 1494f..1506f) return 120f
     // 1. Buriganga Bridge (x in -6..6, z in 204..250)
     if (x in -6f..6f && z in 204f..250f) {
       return when {
@@ -2429,6 +2428,10 @@ object DhakaWorldBuilder {
     }
     room(1500f, 1500f, 14f, 10f, 0xFF8D6E63, 0xFFF2E3C9) // Cafe
     room(1530f, 1500f, 12f, 9f, 0xFF90A4AE, 0xFFCFD8DC) // Office
+    room(1560f, 1500f, 10f, 8f, 0xFF78909C, 0xFFB0BEC5) // Bank vault
+    room(1590f, 1500f, 14f, 10f, 0xFFA1887F, 0xFFFFE0B2) // Restaurant
+    room(1620f, 1500f, 12f, 9f, 0xFFBCAAA4, 0xFFF8BBD0) // Clothing shop
+    room(1650f, 1500f, 16f, 11f, 0xFF78909C, 0xFFCFD8DC) // Garage
 
     fun furniture(path: String, x: Float, z: Float, y: Float, yawDeg: Float, hw: Float, hd: Float) {
       placements.add(GlbPlacement(path, x, y, z, yawDeg, 1f))
@@ -2452,6 +2455,37 @@ object DhakaWorldBuilder {
     furniture("city/interior/shelf.glb", 1525.2f, 1499f, 120f, 90f, 0.4f, 1.1f)
     furniture("city/interior/cabinet.glb", 1535f, 1497f, 120f, 270f, 0.6f, 0.4f)
     furniture("city/interior/table.glb", 1533f, 1502f, 120f, 90f, 0.5f, 1.0f)
+    // Bank vault interior (room centre 1560,1500): counter, safe cabinets, gold crates
+    furniture("city/interior/desk.glb", 1560f, 1499f, 120f, 180f, 1.1f, 0.6f)
+    furniture("city/interior/cabinet.glb", 1556.5f, 1497f, 120f, 90f, 0.4f, 1.0f)
+    furniture("city/interior/cabinet.glb", 1563.5f, 1497f, 120f, 270f, 0.4f, 1.0f)
+    furniture("city/props/prop_box.glb", 1558f, 1502f, 120f, 15f, 0.3f, 0.3f)
+    furniture("city/props/prop_box.glb", 1558.6f, 1502.2f, 120.5f, 40f, 0f, 0f)
+    furniture("city/props/prop_box.glb", 1562f, 1502f, 120f, -10f, 0.3f, 0.3f)
+    furniture("city/props/prop_box.glb", 1562.6f, 1501.8f, 120.5f, 70f, 0f, 0f)
+    furniture("city/interior/chair.glb", 1560f, 1500.4f, 120f, 180f, 0.35f, 0.35f)
+    // Restaurant interior (room centre 1590,1500): tables, chairs, counter shelf
+    furniture("city/interior/table.glb", 1587f, 1500f, 120f, 0f, 1.0f, 0.5f)
+    furniture("city/interior/table.glb", 1593f, 1500f, 120f, 0f, 1.0f, 0.5f)
+    furniture("city/interior/chair.glb", 1587f, 1501.4f, 120f, 180f, 0.35f, 0.35f)
+    furniture("city/interior/chair.glb", 1587f, 1498.6f, 120f, 0f, 0.35f, 0.35f)
+    furniture("city/interior/chair.glb", 1593f, 1501.4f, 120f, 180f, 0.35f, 0.35f)
+    furniture("city/interior/chair.glb", 1593f, 1498.6f, 120f, 0f, 0.35f, 0.35f)
+    furniture("city/interior/shelf.glb", 1596.5f, 1497f, 120f, 90f, 0.4f, 1.1f)
+    furniture("city/interior/lamp.glb", 1590f, 1503.5f, 120f, 0f, 0f, 0f)
+    // Clothing shop interior (room centre 1620,1500): wardrobes, shelves, counter
+    furniture("city/interior/cabinet.glb", 1616f, 1497f, 120f, 0f, 1.0f, 0.4f)
+    furniture("city/interior/cabinet.glb", 1624f, 1497f, 120f, 180f, 1.0f, 0.4f)
+    furniture("city/interior/shelf.glb", 1616f, 1502.5f, 120f, 270f, 0.4f, 1.1f)
+    furniture("city/interior/shelf.glb", 1624f, 1502.5f, 120f, 90f, 0.4f, 1.1f)
+    furniture("city/interior/desk.glb", 1620f, 1500f, 120f, 0f, 1.1f, 0.6f)
+    furniture("city/interior/lamp.glb", 1620f, 1496.5f, 120f, 0f, 0f, 0f)
+    // Garage interior (room centre 1650,1500): workbench, tool cabinets, shelf
+    furniture("city/interior/table.glb", 1646f, 1498f, 120f, 0f, 1.0f, 0.5f)
+    furniture("city/interior/cabinet.glb", 1654f, 1496.5f, 120f, 180f, 1.0f, 0.4f)
+    furniture("city/interior/shelf.glb", 1643.5f, 1502f, 120f, 90f, 0.4f, 1.1f)
+    furniture("city/interior/desk.glb", 1652f, 1502.5f, 120f, 270f, 0.6f, 1.1f)
+    furniture("city/interior/lamp.glb", 1650f, 1496f, 120f, 0f, 0f, 0f)
   }
 
   private fun planGlbNatureAndVillages(

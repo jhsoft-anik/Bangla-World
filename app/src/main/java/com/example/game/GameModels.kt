@@ -174,6 +174,10 @@ object InteriorCatalog {
   val interiors: List<InteriorDef> = listOf(
     InteriorDef("cafe", "টং ক্যাফে", 19f, 18f, 1500f, 120f, 1503.4f, Math.PI.toFloat()),
     InteriorDef("office", "অফিস", 52f, -194f, 1530f, 120f, 1503.4f, Math.PI.toFloat()),
+    InteriorDef("bank", "ব্যাংক ভল্ট", 156f, 68f, 1560f, 120f, 1503.4f, Math.PI.toFloat()),
+    InteriorDef("restaurant", "রেস্টুরেন্ট", 150f, -84f, 1590f, 120f, 1503.4f, Math.PI.toFloat()),
+    InteriorDef("clothing", "কাপড়ের দোকান", -76f, 122f, 1620f, 120f, 1503.4f, Math.PI.toFloat()),
+    InteriorDef("garage", "গ্যারেজ", 24f, 14f, 1650f, 120f, 1504.4f, Math.PI.toFloat()),
   )
 
   fun byId(id: String?): InteriorDef? = interiors.firstOrNull { it.id == id }
