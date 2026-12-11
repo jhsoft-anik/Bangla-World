@@ -790,6 +790,28 @@ object BanglaWorldCatalog {
     // Far South-East Coast: Cox's Bazar & Saint Martin
     LandmarkInfo("coxs_bazar", "কক্সবাজার সমুদ্র সৈকত", WorldZone.COXS_BAZAR, 610f, 880f, 48f, 0xFF0288D1),
     LandmarkInfo("saint_martin", "সেন্টমার্টিন প্রবাল দ্বীপ", WorldZone.COXS_BAZAR, 790f, 1110f, 34f, 0xFF00ACC1),
+    // District headquarters coverage (JO Land map expansion) — each pin also
+    // seeds a GLB town grid in DhakaWorldBuilder's regional planner.
+    LandmarkInfo("dinajpur", "দিনাজপুর", WorldZone.NORTH_BENGAL, -700f, -480f, 30f, 0xFF8D6E63),
+    LandmarkInfo("panchagarh", "পঞ্চগড়", WorldZone.NORTH_BENGAL, -780f, -780f, 30f, 0xFF7CB342),
+    LandmarkInfo("kurigram", "কুড়িগ্রাম", WorldZone.NORTH_BENGAL, -180f, -800f, 30f, 0xFF4DB6AC),
+    LandmarkInfo("gaibandha", "গাইবান্ধা", WorldZone.NORTH_BENGAL, -290f, -580f, 30f, 0xFFA1887F),
+    LandmarkInfo("pabna", "পাবনা", WorldZone.NORTH_BENGAL, -340f, 140f, 30f, 0xFF90A4AE),
+    LandmarkInfo("sirajganj", "সিরাজগঞ্জ", WorldZone.NORTH_BENGAL, -190f, -140f, 30f, 0xFFBA68C8),
+    LandmarkInfo("chapainawabganj", "চাঁপাইনবাবগঞ্জ", WorldZone.NORTH_BENGAL, -560f, -40f, 30f, 0xFFF06292),
+    LandmarkInfo("tangail", "টাঙ্গাইল", WorldZone.NORTH_BENGAL, -80f, -320f, 30f, 0xFFFFD54F),
+    LandmarkInfo("jamalpur", "জামালপুর", WorldZone.NORTH_BENGAL, -120f, -450f, 30f, 0xFF4FC3F7),
+    LandmarkInfo("jashore", "যশোর", WorldZone.PADMA_SUNDARBANS, -60f, 600f, 30f, 0xFFFF8A65),
+    LandmarkInfo("kushtia", "কুষ্টিয়া", WorldZone.PADMA_SUNDARBANS, -180f, 430f, 30f, 0xFFAED581),
+    LandmarkInfo("satkhira", "সাতক্ষীরা", WorldZone.PADMA_SUNDARBANS, -350f, 900f, 30f, 0xFF81C784),
+    LandmarkInfo("patuakhali", "পটুয়াখালী", WorldZone.PADMA_SUNDARBANS, 150f, 1000f, 30f, 0xFF4DB6AC),
+    LandmarkInfo("bhola", "ভোলা", WorldZone.PADMA_SUNDARBANS, 300f, 1050f, 30f, 0xFF64B5F6),
+    LandmarkInfo("rangamati", "রাঙ্গামাটি", WorldZone.BANDARBAN_SYLHET, 800f, 350f, 32f, 0xFF66BB6A),
+    LandmarkInfo("khagrachari", "খাগড়াছড়ি", WorldZone.BANDARBAN_SYLHET, 850f, 140f, 32f, 0xFF9CCC65),
+    LandmarkInfo("feni", "ফেনী", WorldZone.BANDARBAN_SYLHET, 520f, 180f, 30f, 0xFFFFCA28),
+    LandmarkInfo("maulvibazar", "মৌলভীবাজার", WorldZone.SYLHET, 560f, -170f, 30f, 0xFF8BC34A),
+    LandmarkInfo("sunamganj", "সুনামগঞ্জ", WorldZone.SYLHET, 420f, -330f, 30f, 0xFF26A69A),
+    LandmarkInfo("narsingdi", "নরসিংদী", WorldZone.DHAKA, 280f, -260f, 30f, 0xFFAB47BC),
   )
 
   val missions = listOf(

@@ -1639,7 +1639,10 @@ class BanglaWorldRenderer(
       }
 
       val turnFactor = if (v.type.isAircraft) 1.4f else if (abs(v.speed) > 0.4f) 1.85f else 0.7f
-      v.yawRad -= steerInput * turnFactor * dt
+      // Reversing flips the steering sense (like a real car): pressing right
+      // while going backwards swings the rear right and the nose left.
+      val steerSign = if (v.speed < -0.4f) -1f else 1f
+      v.yawRad -= steerInput * turnFactor * dt * steerSign
 
       val totalMove = abs(v.speed) * dt
       val subSteps = ceil((totalMove / 0.45f).toDouble()).toInt().coerceIn(1, 6)

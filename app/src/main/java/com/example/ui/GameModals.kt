@@ -65,6 +65,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
@@ -793,18 +795,31 @@ fun MapAndZonesModal(
                   drawRect(color = Color(0xFF0A2A3B))
 
                   // Bangladesh Landmass Polygon
+                  // Bangladesh border, matched to the in-world zone layout:
+                  // NW Rangpur saliant, northern border, Sylhet NE bulge,
+                  // Tripura indent, Bandarban east bulge, Teknaf tip, then
+                  // the coast west through Chattogram, Barishal/Kuakata and
+                  // the Sundarbans back up the Rajshahi/Rangpur west border.
                   val bdPath = Path().apply {
-                    moveTo(toX(-500f), toY(-1000f))
-                    lineTo(toX(300f), toY(-800f))
-                    lineTo(toX(1150f), toY(-800f))
-                    lineTo(toX(900f), toY(-80f))
-                    lineTo(toX(1250f), toY(400f))
-                    lineTo(toX(1100f), toY(1350f))
-                    lineTo(toX(820f), toY(1200f))
-                    lineTo(toX(300f), toY(1500f))
-                    lineTo(toX(-700f), toY(1450f))
-                    lineTo(toX(-1000f), toY(200f))
-                    lineTo(toX(-800f), toY(-400f))
+                    moveTo(toX(-650f), toY(-950f))
+                    lineTo(toX(-350f), toY(-1050f))
+                    lineTo(toX(100f), toY(-1080f))
+                    lineTo(toX(550f), toY(-1000f))
+                    lineTo(toX(850f), toY(-850f))
+                    lineTo(toX(1150f), toY(-450f))
+                    lineTo(toX(1050f), toY(-50f))
+                    lineTo(toX(1250f), toY(350f))
+                    lineTo(toX(1180f), toY(800f))
+                    lineTo(toX(1050f), toY(1250f))
+                    lineTo(toX(700f), toY(1150f))
+                    lineTo(toX(650f), toY(950f))
+                    lineTo(toX(450f), toY(1000f))
+                    lineTo(toX(150f), toY(1450f))
+                    lineTo(toX(-300f), toY(1550f))
+                    lineTo(toX(-850f), toY(1300f))
+                    lineTo(toX(-1000f), toY(700f))
+                    lineTo(toX(-980f), toY(-100f))
+                    lineTo(toX(-850f), toY(-550f))
                     close()
                   }
                   drawPath(bdPath, color = Color(0xFF173E2D))
@@ -935,6 +950,41 @@ fun MapAndZonesModal(
                     strokeWidth = 4f,
                     cap = StrokeCap.Round,
                   )
+                }
+
+                // Division labels overlaid at the same uniform-scale position as the canvas.
+                if (canvasSize.width > 0 && canvasSize.height > 0) {
+                  val density = LocalDensity.current.density
+                  val labelScale = minOf(canvasSize.width / spanX, canvasSize.height / spanZ)
+                  val labelOffX = (canvasSize.width - spanX * labelScale) / 2f
+                  val labelOffY = (canvasSize.height - spanZ * labelScale) / 2f
+                  val divisionLabels = listOf(
+                    "ঢাকা" to (0f to 0f),
+                    "রাজশাহী" to (-442f to 24f),
+                    "রংপুর" to (-460f to -430f),
+                    "ময়মনসিংহ" to (60f to -400f),
+                    "সিলেট" to (470f to -120f),
+                    "খুলনা" to (-140f to 800f),
+                    "বরিশাল" to (190f to 920f),
+                    "চট্টগ্রাম" to (450f to 320f),
+                    "কক্সবাজার" to (610f to 880f),
+                    "সুন্দরবন" to (-290f to 1020f),
+                  )
+                  for ((label, pos) in divisionLabels) {
+                    val lxDp = (labelOffX + (pos.first - BanglaWorldCatalog.WORLD_MIN_X) * labelScale) / density
+                    val lyDp = (labelOffY + (pos.second - BanglaWorldCatalog.WORLD_MIN_Z) * labelScale) / density
+                    Text(
+                      text = label,
+                      style = MaterialTheme.typography.labelSmall,
+                      color = Color.White,
+                      fontWeight = FontWeight.Bold,
+                      maxLines = 1,
+                      modifier = Modifier
+                        .offset(x = lxDp.dp, y = lyDp.dp)
+                        .background(Color(0xAA000000), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                    )
+                  }
                 }
               }
 

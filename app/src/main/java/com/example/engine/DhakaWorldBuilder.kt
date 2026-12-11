@@ -2677,7 +2677,7 @@ object DhakaWorldBuilder {
     for ((tcx, tcz, tzone) in townCenters) {
       for (oxI in -3..3) {
         for (ozI in -3..3) {
-          if (townPlaced >= 260) break
+          if (townPlaced >= 420) break
           val ox = oxI * 21f
           val oz = ozI * 21f
           val seed = abs((tcx.toInt() * 73856093) xor (tcz.toInt() * 19349663) xor (oxI * 83492791) xor (ozI * 297121507))
