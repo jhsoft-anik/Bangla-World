@@ -302,6 +302,10 @@ class BanglaWorldRenderer(
   private var metroGlbFront: GlbStaticModel? = null
   private var metroGlbWagon: GlbStaticModel? = null
   private var cityGlbModels: Map<String, GlbStaticModel> = emptyMap()
+  private var blobShadowMesh: GpuMesh? = null
+  private var frameDtSec: Float = 0.016f
+  private val wheelAngles = mutableMapOf<Int, Float>()
+  private val aiWheelAngles = mutableMapOf<Int, Float>()
   /** Set from the ViewModel (IO thread) when mandatory packs finish downloading. */
   @Volatile var assetPacksReadySignal: Boolean = false
   private var packModelsLoaded: Boolean = false
@@ -669,6 +673,13 @@ class BanglaWorldRenderer(
     AiTrafficAgent(VehicleType.CAR, Vec3(457.5f, 0f, 280f), 0f, 95f, 680f, 1f, 13.0f, alongZ = true),
     AiTrafficAgent(VehicleType.BUS, Vec3(-120f, 0f, 817.8f), 1.57f, -350f, 110f, 1f, 11.0f, alongZ = false),
     AiTrafficAgent(VehicleType.CAR, Vec3(577.5f, 0f, 820f), 0f, 705f, 1020f, 1f, 12.0f, alongZ = true),
+    // Denser Dhaka traffic (JO Land P0)
+    AiTrafficAgent(VehicleType.CAR, Vec3(2.8f, 0f, 90f), 3.14f, -15f, 195f, -1f, 12f, alongZ = true),
+    AiTrafficAgent(VehicleType.SUV, Vec3(-142.8f, 0f, 40f), 0f, -140f, 140f, 1f, 10f, alongZ = true),
+    AiTrafficAgent(VehicleType.CNG, Vec3(212.8f, 0f, 60f), 3.14f, -140f, 140f, -1f, 10.5f, alongZ = true),
+    AiTrafficAgent(VehicleType.PICKUP, Vec3(100f, 0f, -147.8f), 1.57f, -135f, 430f, 1f, 12f, alongZ = false),
+    AiTrafficAgent(VehicleType.VAN, Vec3(-100f, 0f, 87.2f), 1.57f, -135f, 205f, 1f, 9.5f, alongZ = false),
+    AiTrafficAgent(VehicleType.MOTORBIKE, Vec3(-260f, 0f, -22.2f), 1.57f, -455f, -5f, 1f, 13f, alongZ = false),
   )
 
   private val basePedestrians = listOf(
@@ -736,6 +747,13 @@ class BanglaWorldRenderer(
     NpcPedestrian(Vec3(622f, 0f, 920f), 3.14f, 622f, 890f, 622f, 980f, false, 2.1f, 2.0f, 0xFFFF7043, 0xFF1F3A5F),
     NpcPedestrian(Vec3(592f, 0f, 850f), 0f, 592f, 810f, 592f, 895f, true, 2.4f, 1.2f, 0xFFE91E63, 0xFF3E2723),
     NpcPedestrian(Vec3(792f, 0.45f, 1104f), 1.57f, 778f, 1104f, 804f, 1104f, true, 2.0f, 0.5f, 0xFFF4B400, 0xFF008751),
+    // Denser Dhaka sidewalks (JO Land P0)
+    NpcPedestrian(Vec3(8f, 0f, 60f), 0f, 8f, 34f, 8f, 92f, true, 2.2f, 0.9f, 0xFF008751, 0xFF1F3A5F),
+    NpcPedestrian(Vec3(-8f, 0f, 120f), 3.14f, -8f, 150f, -8f, 96f, true, 2.0f, 1.7f, 0xFFFF7043, 0xFF263238),
+    NpcPedestrian(Vec3(-138f, 0f, -30f), 0f, -138f, -60f, -138f, 10f, true, 2.4f, 0.4f, 0xFF1976D2, 0xFF3E2723),
+    NpcPedestrian(Vec3(222f, 0f, 30f), 3.14f, 222f, 60f, 222f, 2f, true, 2.3f, 1.1f, 0xFFF4B400, 0xFF212121),
+    NpcPedestrian(Vec3(60f, 0f, -13f), 1.57f, 30f, -13f, 92f, -13f, true, 2.2f, 2.6f, 0xFFE91E63, 0xFF1F3A5F),
+    NpcPedestrian(Vec3(-60f, 0f, 92f), -1.57f, -30f, 92f, -92f, 92f, true, 2.1f, 0.2f, 0xFF00ACC1, 0xFF3E2723),
   )
 
   private val rainDrops = Array(140) {
@@ -913,6 +931,9 @@ class BanglaWorldRenderer(
       addDome(0f, 0f, 0f, 0.45f, 7, 4, 0xFF64748B)
       addBox(0f, -0.05f, 0f, 0.56f, 0.36f, 0.56f, 0xFF475569)
     }.buildGpuMesh()
+    blobShadowMesh = MeshBuilder(512).apply {
+      addCylinder(0f, 0f, 0f, 1f, 1f, 0.02f, 16, 0xFF000000)
+    }.buildGpuMesh()
     skyDomeMesh = MeshBuilder(4096).apply {
       addDome(0f, -24f, 0f, 540f, 24, 10, 0xFFFFFFFF)
     }.buildGpuMesh()
@@ -949,6 +970,7 @@ class BanglaWorldRenderer(
     val nowNs = System.nanoTime()
     val dt = ((nowNs - lastFrameNs) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
     lastFrameNs = nowNs
+    frameDtSec = dt
 
     shaderTimeSec = (shaderTimeSec + dt) % 3600f
     val targetRain = if (weatherMode == WeatherMode.RAIN) 1f else 0f
@@ -1813,6 +1835,7 @@ class BanglaWorldRenderer(
     } else {
       // On-foot Movement with camera-relative screen directions, realistic Walk vs Sprint gait & O(1) spatial grid collision
       val mag = sqrt(joyX * joyX + joyY * joyY).coerceAtMost(1f)
+      val playerInWater = DhakaWorldBuilder.isWaterAt(playerPos.x, playerPos.z) && playerPos.y < 0.6f
       if (mag > 0.08f) {
         val wantsRun = (sprintActive || mag > 0.72f) && stamina > 8f && !aimModeActive
         val walkMax = 3.05f
@@ -1823,7 +1846,11 @@ class BanglaWorldRenderer(
           val walkFrac = if (sprintActive) mag else (mag / 0.72f).coerceAtMost(1f)
           walkMax * walkFrac
         }
-        playerCurrentSpeed = Math3D.lerp(playerCurrentSpeed, targetSpeed, dt * 8.5f)
+        playerCurrentSpeed = Math3D.lerp(
+          playerCurrentSpeed,
+          targetSpeed * if (playerInWater) 0.45f else 1f,
+          dt * 8.5f,
+        )
 
         // Camera looks along (sin(camYawOffset), 0, cos(camYawOffset)) with up=(0,1,0).
         // Screen right is (-cos(camYawOffset), 0, +sin(camYawOffset)) = angle (camYawOffset - PI/2),
@@ -1856,10 +1883,9 @@ class BanglaWorldRenderer(
               break
             }
           }
-          if (!DhakaWorldBuilder.isWaterAt(nextX, nextZ)) {
-            playerPos.x = nextX
-            playerPos.z = nextZ
-          }
+          // Water is enterable: swimming buoyancy below keeps the player afloat.
+          playerPos.x = nextX
+          playerPos.z = nextZ
           pushOutWorld(playerPos, 0.62f)
           for (v in worldVehicles) {
             if (abs(playerPos.y - v.pos.y) < 2.5f) {
@@ -1908,13 +1934,20 @@ class BanglaWorldRenderer(
       }
 
       val ground = DhakaWorldBuilder.getTerrainHeight(playerPos.x, playerPos.z)
-      playerVelY -= 19f * dt
-      playerPos.y += playerVelY * dt
-      if (playerPos.y <= ground) {
-        playerPos.y = ground
+      val swimmingNow = DhakaWorldBuilder.isWaterAt(playerPos.x, playerPos.z) && playerPos.y < 0.6f
+      if (swimmingNow) {
+        val swimY = -0.85f + sin(shaderTimeSec * 1.7f) * 0.06f
+        playerPos.y = Math3D.lerp(playerPos.y, swimY, dt * 6f)
         playerVelY = 0f
+      } else {
+        playerVelY -= 19f * dt
+        playerPos.y += playerVelY * dt
+        if (playerPos.y <= ground) {
+          playerPos.y = ground
+          playerVelY = 0f
+        }
       }
-      isPlayerAirborne = playerPos.y > ground + 0.22f
+      isPlayerAirborne = !swimmingNow && playerPos.y > ground + 0.22f
     }
 
     // 5. Camera controller: Intro Flyover, Lobby Character Orbit, or Gameplay Orbit
@@ -3410,6 +3443,25 @@ class BanglaWorldRenderer(
 
     val cullRange = if (graphicsQuality == GraphicsQuality.LOW) 160f else 320f
 
+    // Blob shadows for animated animals / NPCs (drawn with the colour shader)
+    for (p in animatedPlacements) {
+      if (p.fixedY != null) continue
+      var px = p.x; var pz = p.z
+      if (p.patrolLen > 0.001f && p.patrolSpeed > 0.001f) {
+        val cycleLen = p.patrolLen * 2f
+        var cyc = ((shaderTimeSec * p.patrolSpeed + p.phase) % cycleLen + cycleLen) % cycleLen
+        val off = if (cyc < p.patrolLen) cyc else cycleLen - cyc
+        val rad = Math.toRadians(p.yawDeg.toDouble()).toFloat()
+        px = p.x + sin(rad) * off
+        pz = p.z + cos(rad) * off
+      }
+      if (Math3D.dist2D(playerPos.x, playerPos.z, px, pz) > 130f) continue
+      drawBlobShadow(
+        px, DhakaWorldBuilder.getTerrainHeight(px, pz) + 0.10f, pz,
+        if (p.assetPath.startsWith("animals/")) 1.3f else 0.6f,
+      )
+    }
+
     // Draw Textured Bangladeshi Posters, Election Banners, July Graffiti, Store Signs & Vehicle "মায়ের দোয়া" Decals
     if (streetAtlasTexId != 0) {
       GLES20.glUseProgram(texturedShader.programId)
@@ -3556,12 +3608,24 @@ class BanglaWorldRenderer(
     }
 
     // Draw Parked/Driven Vehicles (GLB model when available, else procedural mesh)
-    for (v in worldVehicles) {
+    for ((vi, v) in worldVehicles.withIndex()) {
       if (Math3D.dist2D(playerPos.x, playerPos.z, v.pos.x, v.pos.z) > cullRange) continue
+      if (v.pos.y < 1.5f) {
+        drawBlobShadow(v.pos.x, v.pos.y + 0.10f, v.pos.z, v.type.collisionRadius * 1.3f)
+      }
       val glbMesh = glbVehicleMeshes[v.type]
       val meshSet = vehicleMeshes[v.type]
       if (glbMesh != null) {
+        if (glbMesh.hasWheels) {
+          val wa = (wheelAngles[vi] ?: 0f) + v.speed * frameDtSec / 0.34f
+          wheelAngles[vi] = wa
+          glbMesh.updateWheelSpin(wa)
+        }
         drawGlbVehicleAt(glbMesh, v.pos.x, v.pos.y, v.pos.z, v.yawRad)
+        drawDamageSmoke(
+          v.pos.x, v.pos.y, v.pos.z, v.yawRad,
+          if (v.maxHp > 0f) v.hp / v.maxHp else 1f, vi,
+        )
         // Spinning propeller overlay for the GLB plane (its baked prop is static).
         if (v.type == VehicleType.PLANE) {
           meshSet?.rotorMesh?.let { rotor ->
@@ -3589,15 +3653,27 @@ class BanglaWorldRenderer(
         val spin = if (v.pos.y > 0.5f || abs(v.speed) > 1f) rotorAngle else 0.4f
         drawAt(rotor, rx, ry, rz, v.yawRad + spin, emissive = 0f, surfaceMode = 3f)
       }
+      drawDamageSmoke(
+        v.pos.x, v.pos.y, v.pos.z, v.yawRad,
+        if (v.maxHp > 0f) v.hp / v.maxHp else 1f, vi,
+      )
     }
 
     // Draw AI Traffic
     if (graphicsQuality != GraphicsQuality.LOW) {
-      for (agent in aiTraffic) {
+      for ((aiIdx, agent) in aiTraffic.withIndex()) {
         if (agent.respawnTimer > 0f) continue
         if (Math3D.dist2D(playerPos.x, playerPos.z, agent.pos.x, agent.pos.z) > cullRange) continue
+        if (agent.pos.y < 1.5f) {
+          drawBlobShadow(agent.pos.x, agent.pos.y + 0.10f, agent.pos.z, agent.type.collisionRadius * 1.3f)
+        }
         val glbMesh = glbVehicleMeshes[agent.type]
         if (glbMesh != null) {
+          if (glbMesh.hasWheels) {
+            val wa = (aiWheelAngles[aiIdx] ?: 0f) + agent.speed * frameDtSec / 0.34f
+            aiWheelAngles[aiIdx] = wa
+            glbMesh.updateWheelSpin(wa)
+          }
           drawGlbVehicleAt(glbMesh, agent.pos.x, agent.pos.y, agent.pos.z, agent.yawRad)
         } else {
           vehicleMeshes[agent.type]?.let { meshSet ->
@@ -3612,6 +3688,7 @@ class BanglaWorldRenderer(
     for (npc in pedestrians) {
       if (npc.respawnTimer > 0f) continue
       if (Math3D.dist2D(playerPos.x, playerPos.z, npc.pos.x, npc.pos.z) > npcRange) continue
+      drawBlobShadow(npc.pos.x, npc.pos.y + 0.10f, npc.pos.z, 0.55f)
       drawCharacter(npc.pos.x, npc.pos.y, npc.pos.z, npc.yawRad, npc.walkCycle, npc.shirtColor, npc.pantsColor, false, seatedMode = null)
     }
 
@@ -3672,6 +3749,9 @@ class BanglaWorldRenderer(
         px += sin(playerYaw) * 0.34f
         pz += cos(playerYaw) * 0.34f
         py += if (activeGlb != null) 0.32f else 0.46f
+      }
+      if (currVeh == null) {
+        drawBlobShadow(px, py + 0.10f, pz, 0.6f)
       }
       val effectiveWalk = if (punchAnimTimer > 0f) walkCycle + punchAnimTimer * 18f else walkCycle
 
@@ -3955,6 +4035,46 @@ class BanglaWorldRenderer(
   }
 
   /** Player-held weapon: GLB model when available, else the procedural mesh. */
+  /** Soft grounding shadow disc (fake blob shadow; the engine has no shadow maps). */
+  private fun drawBlobShadow(x: Float, y: Float, z: Float, radius: Float) {
+    val mesh = blobShadowMesh ?: return
+    Matrix.setIdentityM(modelMatrix, 0)
+    Matrix.translateM(modelMatrix, 0, x, y, z)
+    Matrix.scaleM(modelMatrix, 0, radius, 1f, radius)
+    Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+    GLES20.glUniformMatrix4fv(shader.uMvpLoc, 1, false, mvpMatrix, 0)
+    GLES20.glUniformMatrix4fv(shader.uModelLoc, 1, false, modelMatrix, 0)
+    GLES20.glUniform1f(shader.uEmissiveLoc, 0f)
+    GLES20.glUniform1f(shader.uSurfaceModeLoc, 0f)
+    GLES20.glUniform3f(shader.uTintLoc, 1f, 1f, 1f)
+    mesh.draw(shader)
+  }
+
+  /** Smoke/fire puffs at the engine end when a vehicle's HP is low. */
+  private fun drawDamageSmoke(x: Float, y: Float, z: Float, yawRad: Float, hpFrac: Float, seed: Int) {
+    if (hpFrac >= 0.35f || hpFrac <= 0f) return
+    val fx = sin(yawRad)
+    val fz = cos(yawRad)
+    val dmg = 1f - hpFrac
+    val bob = sin(shaderTimeSec * 7f + seed * 1.7f) * 0.15f
+    smokePuffMesh?.let { puff ->
+      drawScaledAt(
+        puff, x + fx * 1.3f, y + 1.0f + bob, z + fz * 1.3f,
+        shaderTimeSec * 1.5f, 0.7f + dmg * 1.3f,
+        emissive = 0.1f, tint = floatArrayOf(0.25f, 0.25f, 0.25f),
+      )
+    }
+    if (hpFrac < 0.15f) {
+      explosionMesh?.let { ex ->
+        drawScaledAt(
+          ex, x + fx * 1.3f, y + 1.1f + bob, z + fz * 1.3f,
+          shaderTimeSec * 9f, 0.8f,
+          emissive = 0.9f, tint = floatArrayOf(1f, 0.65f, 0.15f),
+        )
+      }
+    }
+  }
+
   private fun drawHeldWeapon(
     type: WeaponType,
     x: Float,

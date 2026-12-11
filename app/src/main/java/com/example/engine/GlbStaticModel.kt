@@ -46,6 +46,47 @@ class GlbStaticModel private constructor(
   val sizeY: Float,
   val sizeZ: Float,
 ) {
+  val hasWheels: Boolean = gpuPrimitives.any { it.prep.isWheel }
+
+  /**
+   * Rotates wheel primitives (source nodes named *Wheel*) around their axle
+   * (local X axis through each wheel's centre). Call on the GL thread right
+   * before [draw] for the vehicle instance using this shared model.
+   */
+  fun updateWheelSpin(angleRad: Float) {
+    if (!hasWheels) return
+    val c = cos(angleRad)
+    val s = sin(angleRad)
+    for (prim in gpuPrimitives) {
+      if (!prim.prep.isWheel) continue
+      val base = prim.wheelBasePos ?: continue
+      val bn = prim.wheelBaseNorm ?: continue
+      val out = prim.wheelFloats ?: continue
+      val buf = prim.wheelBuffer ?: continue
+      val center = prim.prep.wheelCenter
+      for (v in 0 until prim.prep.positions.size / 3) {
+        val v3 = v * 3
+        val ry = base[v3 + 1] - center[1]
+        val rz = base[v3 + 2] - center[2]
+        val o6 = v * 6
+        out[o6] = base[v3]
+        out[o6 + 1] = center[1] + c * ry - s * rz
+        out[o6 + 2] = center[2] + s * ry + c * rz
+        val ny = bn[v3 + 1]
+        val nz = bn[v3 + 2]
+        out[o6 + 3] = bn[v3]
+        out[o6 + 4] = c * ny - s * nz
+        out[o6 + 5] = s * ny + c * nz
+      }
+      buf.clear()
+      buf.put(out)
+      buf.position(0)
+      GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, prim.posNormVbo)
+      GLES20.glBufferSubData(GLES20.GL_ARRAY_BUFFER, 0, out.size * 4, buf)
+    }
+    GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
+  }
+
   fun draw(shader: TexturedShaderProgram) {
     if (glTextureIds.isEmpty()) return
     for (prim in gpuPrimitives) {
@@ -89,6 +130,11 @@ class GlbStaticModel private constructor(
     val indexCount: Int,
     val indexType: Int,
     val textureIdx: Int,
+    val prep: PreparedStaticPrimitive,
+    val wheelBasePos: FloatArray? = null,
+    val wheelBaseNorm: FloatArray? = null,
+    val wheelFloats: FloatArray? = null,
+    val wheelBuffer: java.nio.FloatBuffer? = null,
   ) {
     fun dispose() {
       GLES20.glDeleteBuffers(3, intArrayOf(posNormVbo, uvVbo, indexVbo), 0)
@@ -101,6 +147,9 @@ class GlbStaticModel private constructor(
     val uvs: FloatArray,       // vertexCount * 2
     val indices: IntArray,
     val textureIdx: Int,
+    val nodeName: String = "",
+    val isWheel: Boolean = false,
+    var wheelCenter: FloatArray = FloatArray(3),
   )
 
   private class PreparedStaticModel(
@@ -213,7 +262,18 @@ class GlbStaticModel private constructor(
           .asFloatBuffer()
           .apply { put(posNorm); position(0) }
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, closedVbos[0])
-        GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, posNorm.size * 4, posNormBuf, GLES20.GL_STATIC_DRAW)
+        GLES20.glBufferData(
+          GLES20.GL_ARRAY_BUFFER, posNorm.size * 4, posNormBuf,
+          if (p.isWheel) GLES20.GL_DYNAMIC_DRAW else GLES20.GL_STATIC_DRAW,
+        )
+        val wheelFloats = if (p.isWheel) posNorm.copyOf() else null
+        val wheelBuffer = if (p.isWheel) {
+          ByteBuffer.allocateDirect(posNorm.size * 4)
+            .order(ByteOrder.nativeOrder()).asFloatBuffer()
+            .apply { put(posNorm); position(0) }
+        } else {
+          null
+        }
 
         val uvBuf = ByteBuffer.allocateDirect(p.uvs.size * 4)
           .order(ByteOrder.nativeOrder())
@@ -249,6 +309,11 @@ class GlbStaticModel private constructor(
           indexCount = p.indices.size,
           indexType = indexType,
           textureIdx = p.textureIdx,
+          prep = p,
+          wheelBasePos = if (p.isWheel) p.positions.copyOf() else null,
+          wheelBaseNorm = if (p.isWheel) p.normals.copyOf() else null,
+          wheelFloats = wheelFloats,
+          wheelBuffer = wheelBuffer,
         )
       }
       GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0)
@@ -412,7 +477,7 @@ class GlbStaticModel private constructor(
       val tmpVec = FloatArray(4)
       val tmpOut = FloatArray(4)
 
-      fun processMesh(meshIdx: Int, globalMat: FloatArray) {
+      fun processMesh(meshIdx: Int, globalMat: FloatArray, nodeName: String) {
         if (onlyMeshIndex != null && meshIdx != onlyMeshIndex) return
         if (meshIdx !in 0 until meshesArr.length()) return
         val mesh = meshesArr.getJSONObject(meshIdx)
@@ -498,6 +563,8 @@ class GlbStaticModel private constructor(
                 uvs = expUv,
                 indices = indices,
                 textureIdx = if (matIdx in matToTexIdx.indices) matToTexIdx[matIdx] else 0,
+                nodeName = nodeName,
+                isWheel = nodeName.contains("wheel", ignoreCase = true),
               )
             )
             continue
@@ -510,6 +577,8 @@ class GlbStaticModel private constructor(
               uvs = uvs,
               indices = indices,
               textureIdx = if (matIdx in matToTexIdx.indices) matToTexIdx[matIdx] else 0,
+              nodeName = nodeName,
+              isWheel = nodeName.contains("wheel", ignoreCase = true),
             )
           )
         }
@@ -532,7 +601,7 @@ class GlbStaticModel private constructor(
         if (idx !in 0 until nodeCount || visited[idx]) return
         visited[idx] = true
         val node = nodesArr.getJSONObject(idx)
-        if (node.has("mesh")) processMesh(node.getInt("mesh"), globalMats[idx])
+        if (node.has("mesh")) processMesh(node.getInt("mesh"), globalMats[idx], node.optString("name", ""))
         node.optJSONArray("children")?.let { ch ->
           for (c in 0 until ch.length()) visit(ch.getInt(c))
         }
@@ -590,6 +659,23 @@ class GlbStaticModel private constructor(
           p.positions[i + 2] = (p.positions[i + 2] - centerZ) * scale
           i += 3
         }
+      }
+      // Wheel spin centres (normalized space) for axle rotation.
+      for (p in preparedPrims) {
+        if (!p.isWheel || p.positions.isEmpty()) continue
+        var mnX = Float.MAX_VALUE; var mnY = Float.MAX_VALUE; var mnZ = Float.MAX_VALUE
+        var mxX = -Float.MAX_VALUE; var mxY = -Float.MAX_VALUE; var mxZ = -Float.MAX_VALUE
+        var i = 0
+        while (i + 2 < p.positions.size) {
+          if (p.positions[i] < mnX) mnX = p.positions[i]
+          if (p.positions[i] > mxX) mxX = p.positions[i]
+          if (p.positions[i + 1] < mnY) mnY = p.positions[i + 1]
+          if (p.positions[i + 1] > mxY) mxY = p.positions[i + 1]
+          if (p.positions[i + 2] < mnZ) mnZ = p.positions[i + 2]
+          if (p.positions[i + 2] > mxZ) mxZ = p.positions[i + 2]
+          i += 3
+        }
+        p.wheelCenter = floatArrayOf((mnX + mxX) * 0.5f, (mnY + mxY) * 0.5f, (mnZ + mxZ) * 0.5f)
       }
 
       return PreparedStaticModel(
