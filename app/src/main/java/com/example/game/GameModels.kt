@@ -450,10 +450,10 @@ data class GameUiState(
 }
 
 object BanglaWorldCatalog {
-  const val WORLD_MIN_X = -680f
-  const val WORLD_MAX_X = 900f
-  const val WORLD_MIN_Z = -740f
-  const val WORLD_MAX_Z = 1200f
+  const val WORLD_MIN_X = -1050f
+  const val WORLD_MAX_X = 1350f
+  const val WORLD_MIN_Z = -1100f
+  const val WORLD_MAX_Z = 1650f
 
   val roadNetwork = listOf(
     // Dhaka North-South Central Spine (North of Sangsad & South of Sangsad -> Buriganga)
@@ -564,6 +564,17 @@ object BanglaWorldCatalog {
     RoadSegment(460f, 572.5f, 260f, 10f, alongZ = true),  // x=460, z=442..702 (Ctg South -> Cox's Junction)
     RoadSegment(520f, 700f, 130f, 9.5f, alongZ = false),  // z=700, x=455..585 (Cox's Bazar Connector)
     RoadSegment(580f, 870f, 345f, 9.5f, alongZ = true),   // x=580, z=697..1042 (Marine Drive)
+    // === OUTER RING HIGHWAYS (expanded world, 2400x2750m) ===
+    RoadSegment(125f, -850f, 2350f, 11f, alongZ = false),  // North ring, z=-850, x=-1050..1300
+    RoadSegment(-950f, 250f, 2400f, 11f, alongZ = true),   // West ring, x=-950, z=-950..1450
+    RoadSegment(1250f, 300f, 2400f, 11f, alongZ = true),   // East ring, x=1250, z=-900..1500
+    RoadSegment(150f, 1480f, 2400f, 11f, alongZ = false),  // South coastal ring, z=1480, x=-1050..1350
+    RoadSegment(-600f, -435f, 830f, 9f, alongZ = true),    // NW connector, x=-600, z=-850..-20
+    RoadSegment(620f, -500f, 700f, 9f, alongZ = true),     // Sylhet north connector, x=620, z=-850..-150
+    RoadSegment(760f, 300f, 900f, 9f, alongZ = true),      // East connector, x=760, z=-150..750
+    RoadSegment(700f, 1100f, 760f, 9f, alongZ = true),     // Cox south connector, x=700, z=720..1480
+    RoadSegment(0f, 1085f, 730f, 10f, alongZ = true),      // Padma south connector, x=0, z=720..1450
+    RoadSegment(-700f, 1000f, 640f, 9f, alongZ = true),    // Sundarbans coast connector, x=-700, z=680..1320
   )
 
   // Elevated / sloped bridge segments included on the map

@@ -226,8 +226,12 @@ object DhakaWorldBuilder {
     if (x in -610f..-540f && z in -260f..240f) {
       return true
     }
-    // Mymensingh Brahmaputra River
-    if (x in 55f..115f && z in -440f..-300f) {
+    // Mymensingh Brahmaputra River (extended north after world expansion)
+    if (x in 55f..115f && z in -1100f..-300f) {
+      return true
+    }
+    // South sea beyond the coastal ring road
+    if (z > 1495f && x in -1000f..1300f) {
       return true
     }
     // Barishal Kirtankhola River
@@ -520,6 +524,8 @@ object DhakaWorldBuilder {
       mb.addBox(-310f, -0.5f, -350f, 700f, 1f, 760f, 0xFF4A7C44)
       waterMb.addBox(-575f, -0.45f, -10f, 70f, 0.3f, 500f, 0xFF1F6E7D) // Rajshahi Padma Channel
       waterMb.addBox(85f, -0.45f, -370f, 60f, 0.3f, 140f, 0xFF217A8A)  // Mymensingh Brahmaputra
+      mb.addBox(-500f, -0.58f, -550f, 1300f, 1f, 1300f, 0xFF4A7C44) // Outer west/north expansion
+      waterMb.addBox(85f, -0.53f, -800f, 60f, 0.3f, 700f, 0xFF217A8A) // Brahmaputra north extension
     }
 
     if (zones.contains(WorldZone.SYLHET)) {
@@ -528,6 +534,9 @@ object DhakaWorldBuilder {
       buildHillCluster(mb, 520f, -245f, 10.5f, 52f, 0xFF689F38)
       buildHillCluster(mb, 630f, -405f, 14.5f, 50f, 0xFF4E8C38)
       buildHillCluster(mb, 595f, -195f, 8.5f, 36f, 0xFF7CB342)
+      mb.addBox(800f, -0.58f, -500f, 1150f, 1f, 1250f, 0xFF4A7C44) // Outer north-east expansion
+      buildHillCluster(mb, 1000f, -700f, 16f, 60f, 0xFF4E8C38)
+      buildHillCluster(mb, 1180f, -420f, 12f, 48f, 0xFF5D8F3E)
     }
 
     if (zones.contains(WorldZone.PADMA_SUNDARBANS)) {
@@ -537,6 +546,8 @@ object DhakaWorldBuilder {
       waterMb.addBox(-130f, -0.45f, 495f, 780f, 0.3f, 270f, 0xFF1B6475) // Mighty Padma
       waterMb.addBox(192.5f, -0.45f, 840f, 65f, 0.3f, 180f, 0xFF1F6E7D) // Barishal Kirtankhola
       waterMb.addBox(65f, -0.45f, 1150f, 570f, 0.3f, 110f, 0xFF0E7490)  // Kuakata Bay of Bengal
+      mb.addBox(0f, -0.58f, 1040f, 2600f, 1f, 880f, 0xFF3E7040) // Outer south expansion (coast at z=1480)
+      waterMb.addBox(200f, -0.53f, 1580f, 2400f, 0.3f, 240f, 0xFF0E7490) // South sea beyond coastal ring
     }
 
     if (zones.contains(WorldZone.BANDARBAN_SYLHET)) {
@@ -545,12 +556,18 @@ object DhakaWorldBuilder {
       buildHillCluster(mb, 728f, 350f, 23.0f, 78f, 0xFF3E783B) // Nilgiri Peak
       buildHillCluster(mb, 695f, 445f, 13.0f, 52f, 0xFF356A33)
       buildHillCluster(mb, 755f, 275f, 15.5f, 46f, 0xFF2E612D)
+      mb.addBox(850f, -0.58f, 700f, 1250f, 1f, 1700f, 0xFF4F8245) // Outer east expansion
+      buildHillCluster(mb, 1100f, 300f, 18f, 60f, 0xFF356A33)
+      buildHillCluster(mb, 1220f, 750f, 14f, 52f, 0xFF2E612D)
     }
 
     if (zones.contains(WorldZone.COXS_BAZAR)) {
       mb.addBox(580f, -0.5f, 870f, 220f, 1f, 430f, 0xFF4F8245)
       mb.addBox(635f, -0.35f, 875f, 68f, 0.85f, 390f, 0xFFE6C88A)
       waterMb.addBox(790f, -0.45f, 930f, 250f, 0.3f, 540f, 0xFF0E7490)
+      mb.addBox(950f, -0.58f, 1200f, 1050f, 1f, 1200f, 0xFF4F8245) // Outer south-east expansion
+      mb.addBox(1250f, -0.50f, 1200f, 350f, 0.85f, 1200f, 0xFFE6C88A) // East sand coast
+      waterMb.addBox(1425f, -0.53f, 1200f, 250f, 0.3f, 1400f, 0xFF0E7490) // East sea edge
     }
   }
 
@@ -2446,7 +2463,7 @@ object DhakaWorldBuilder {
     fun canPlace(cx: Float, cz: Float, halfW: Float, halfD: Float): Boolean {
       val minX = cx - halfW; val maxX = cx + halfW
       val minZ = cz - halfD; val maxZ = cz + halfD
-      if (minX < -640f || maxX > 900f || minZ < -720f || maxZ > 1200f) return false
+      if (minX < -1080f || maxX > 1380f || minZ < -1130f || maxZ > 1680f) return false
       if (isWaterAt(cx, cz)) return false
       if (overlapsAnyRoad(minX, maxX, minZ, maxZ, pad = 1.0f)) return false
       if (blocked.any { it.overlaps2D(minX - 0.5f, maxX + 0.5f, minZ - 0.5f, maxZ + 0.5f) }) return false
@@ -2465,11 +2482,11 @@ object DhakaWorldBuilder {
 
     data class ZoneBox(val zone: WorldZone, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float)
     val zoneBoxes = listOf(
-      ZoneBox(WorldZone.NORTH_BENGAL, -620f, -300f, -220f, 180f),
-      ZoneBox(WorldZone.SYLHET, 280f, 600f, -280f, 80f),
-      ZoneBox(WorldZone.PADMA_SUNDARBANS, -300f, 300f, 240f, 700f),
-      ZoneBox(WorldZone.BANDARBAN_SYLHET, 300f, 700f, 140f, 520f),
-      ZoneBox(WorldZone.COXS_BAZAR, 480f, 860f, 680f, 1160f),
+      ZoneBox(WorldZone.NORTH_BENGAL, -1150f, 200f, -1150f, 150f),
+      ZoneBox(WorldZone.SYLHET, 250f, 1400f, -1150f, 150f),
+      ZoneBox(WorldZone.PADMA_SUNDARBANS, -1150f, 1300f, 240f, 1700f),
+      ZoneBox(WorldZone.BANDARBAN_SYLHET, 250f, 1400f, -150f, 1600f),
+      ZoneBox(WorldZone.COXS_BAZAR, 425f, 1400f, 600f, 1700f),
     ).filter { zones.contains(it.zone) }
     if (zoneBoxes.isEmpty()) return
 
@@ -2611,18 +2628,29 @@ object DhakaWorldBuilder {
       GlbCityCatalog.byCategory("LOW")
     val townCenterSpecs = GlbCityCatalog.byCategory("LARGE") + GlbCityCatalog.byCategory("PACK")
     var townPlaced = 0
-    for (lm in BanglaWorldCatalog.landmarks) {
-      if (lm.zone == WorldZone.DHAKA || !zones.contains(lm.zone)) continue
+    val townCenters: List<Triple<Float, Float, WorldZone>> =
+      BanglaWorldCatalog.landmarks
+        .filter { it.zone != WorldZone.DHAKA && zones.contains(it.zone) }
+        .map { Triple(it.x, it.z, it.zone) } +
+        listOf(
+          Triple(-950f, -850f, WorldZone.NORTH_BENGAL),
+          Triple(1250f, -850f, WorldZone.SYLHET),
+          Triple(1250f, 300f, WorldZone.BANDARBAN_SYLHET),
+          Triple(1250f, 1450f, WorldZone.COXS_BAZAR),
+          Triple(-950f, 1400f, WorldZone.PADMA_SUNDARBANS),
+          Triple(0f, 1480f, WorldZone.PADMA_SUNDARBANS),
+        ).filter { zones.contains(it.third) }
+    for ((tcx, tcz, tzone) in townCenters) {
       for (oxI in -3..3) {
         for (ozI in -3..3) {
-          if (townPlaced >= 180) break
+          if (townPlaced >= 260) break
           val ox = oxI * 21f
           val oz = ozI * 21f
-          val seed = abs((lm.x.toInt() * 73856093) xor (lm.z.toInt() * 19349663) xor (oxI * 83492791) xor (ozI * 297121507))
+          val seed = abs((tcx.toInt() * 73856093) xor (tcz.toInt() * 19349663) xor (oxI * 83492791) xor (ozI * 297121507))
           if (seed % 3 == 0) continue
-          val cx = lm.x + ox + ((seed % 5) - 2).toFloat() * 1.1f
-          val cz = lm.z + oz + (((seed / 7) % 5) - 2).toFloat() * 1.1f
-          if (zoneForCoord(cx, cz) != lm.zone) continue
+          val cx = tcx + ox + ((seed % 5) - 2).toFloat() * 1.1f
+          val cz = tcz + oz + (((seed / 7) % 5) - 2).toFloat() * 1.1f
+          if (zoneForCoord(cx, cz) != tzone) continue
           val central = abs(oxI) <= 1 && abs(ozI) <= 1
           val options = if (central && seed % 2 == 0) townCenterSpecs else townSpecs
           if (options.isEmpty()) continue

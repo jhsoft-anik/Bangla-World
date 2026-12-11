@@ -628,6 +628,9 @@ class BanglaWorldRenderer(
     AiTrafficAgent(VehicleType.SUPERCAR, Vec3(2.8f, 0f, -300f), 3.14f, -660f, -155f, -1f, 16f, alongZ = true),
     AiTrafficAgent(VehicleType.JEEP, Vec3(100f, 0f, -17.8f), -1.57f, -135f, 430f, -1f, 11f, alongZ = false),
     AiTrafficAgent(VehicleType.PICKUP, Vec3(-3.2f, 0f, 420f), 0f, 255f, 725f, 1f, 12f, alongZ = true),
+    AiTrafficAgent(VehicleType.CAR, Vec3(-200f, 0f, -852.2f), -1.57f, -1000f, 1200f, -1f, 14f, alongZ = false),
+    AiTrafficAgent(VehicleType.BUS, Vec3(300f, 0f, 1482.2f), 1.57f, -900f, 1200f, 1f, 11f, alongZ = false),
+    AiTrafficAgent(VehicleType.TRUCK, Vec3(-952.8f, 0f, 0f), 0f, -900f, 1400f, 1f, 12f, alongZ = true),
     AiTrafficAgent(VehicleType.CNG, Vec3(2.8f, 0f, 120f), 3.14f, -15f, 195f, -1f, 9.5f, alongZ = true),
     AiTrafficAgent(VehicleType.BUS, Vec3(-2.8f, 0f, 65f), 0f, -15f, 195f, 1f, 8.2f, alongZ = true),
     // Dhaka West Sangsad Bypass & North Highway

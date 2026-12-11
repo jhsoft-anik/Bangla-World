@@ -75,6 +75,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.engine.DhakaWorldBuilder
 import com.example.game.BanglaWorldCatalog
 import com.example.game.GameUiState
 import com.example.game.UpdateCheckState
@@ -119,41 +120,32 @@ fun BangladeshMinimap(
       Canvas(modifier = Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val spanX = BanglaWorldCatalog.WORLD_MAX_X - BanglaWorldCatalog.WORLD_MIN_X
-        val spanZ = BanglaWorldCatalog.WORLD_MAX_Z - BanglaWorldCatalog.WORLD_MIN_Z
+        // Local radar: a 340m north-up window centred on the player, so nearby
+        // roads, alleys and landmarks stay readable (the old whole-world view
+        // shrank Dhaka to a few pixels). Long lines are clipped by the canvas.
+        val rangeHalf = 170f
+        val span = rangeHalf * 2f
+        val viewMinX = state.playerX - rangeHalf
+        val viewMaxX = state.playerX + rangeHalf
+        val viewMinZ = state.playerZ - rangeHalf
+        val viewMaxZ = state.playerZ + rangeHalf
+        fun toMapX(worldX: Float): Float = ((worldX - viewMinX) / span) * w
+        fun toMapY(worldZ: Float): Float = ((worldZ - viewMinZ) / span) * h
 
-        fun toMapX(worldX: Float): Float = ((worldX - BanglaWorldCatalog.WORLD_MIN_X) / spanX).coerceIn(0.03f, 0.97f) * w
-        fun toMapY(worldZ: Float): Float = ((worldZ - BanglaWorldCatalog.WORLD_MIN_Z) / spanZ).coerceIn(0.03f, 0.97f) * h
-
-        // Stylized Bangladesh terrain silhouette inside radar
-        val bdPath = Path().apply {
-          moveTo(toMapX(-120f), toMapY(-680f)) // Rangpur North
-          lineTo(toMapX(60f), toMapY(-460f))   // Mymensingh
-          lineTo(toMapX(650f), toMapY(-440f))  // Sylhet Jaflong
-          lineTo(toMapX(510f), toMapY(40f))
-          lineTo(toMapX(760f), toMapY(360f))   // Bandarban
-          lineTo(toMapX(820f), toMapY(1150f))  // Cox's Bazar / Saint Martin
-          lineTo(toMapX(540f), toMapY(1080f))
-          lineTo(toMapX(140f), toMapY(1090f))  // Kuakata
-          lineTo(toMapX(-360f), toMapY(1090f)) // Sundarbans
-          lineTo(toMapX(-530f), toMapY(20f))   // Rajshahi West
-          close()
-        }
-        drawPath(bdPath, color = Color(0xFF1A4331))
-        drawPath(bdPath, color = BanglaEmerald.copy(alpha = 0.7f), style = Stroke(width = 2f))
-
-        // Padma & Surma Rivers
-        drawLine(
-          color = Color(0xFF2196F3).copy(alpha = 0.65f),
-          start = Offset(toMapX(-520f), toMapY(495f)),
-          end = Offset(toMapX(260f), toMapY(495f)),
-          strokeWidth = 5f,
+        // Land / sea tint for the radar window + range rings
+        val onWater = DhakaWorldBuilder.isWaterAt(state.playerX, state.playerZ)
+        drawRect(color = if (onWater) Color(0xFF0A2A3B) else Color(0xFF1A4331))
+        drawCircle(
+          color = Color.White.copy(alpha = 0.16f),
+          radius = minOf(w, h) * 0.25f,
+          center = Offset(w * 0.5f, h * 0.5f),
+          style = Stroke(width = 1f),
         )
-        drawLine(
-          color = Color(0xFF2196F3).copy(alpha = 0.5f),
-          start = Offset(toMapX(310f), toMapY(-68f)),
-          end = Offset(toMapX(620f), toMapY(-68f)),
-          strokeWidth = 2.5f,
+        drawCircle(
+          color = Color.White.copy(alpha = 0.10f),
+          radius = minOf(w, h) * 0.5f,
+          center = Offset(w * 0.5f, h * 0.5f),
+          style = Stroke(width = 1f),
         )
 
         // Real Highway Network Lines + Dhaka Alleys + Custom City Pack Roads
@@ -190,15 +182,17 @@ fun BangladeshMinimap(
         drawLine(Color(0xFF38BDF8), Offset(toMapX(-236f), toMapY(-138f)), Offset(toMapX(270f), toMapY(-138f)), strokeWidth = 2.4f, cap = StrokeCap.Round)
         drawLine(Color(0xFFF59E0B), Offset(toMapX(228f), toMapY(-142f)), Offset(toMapX(228f), toMapY(196f)), strokeWidth = 2.4f, cap = StrokeCap.Round)
 
-        // Active Gang Camps
+        // Active Gang Camps (only inside the radar window)
         for (camp in BanglaWorldCatalog.gangCamps) {
+          if (camp.x !in viewMinX..viewMaxX || camp.z !in viewMinZ..viewMaxZ) continue
           if (!state.clearedGangCampIds.contains(camp.id)) {
             drawCircle(color = Color(0xFFEF4444), radius = 3.2f, center = Offset(toMapX(camp.x), toMapY(camp.z)))
           }
         }
 
-        // Landmarks (built-in + custom downloaded cities)
+        // Landmarks (built-in + custom downloaded cities, radar window only)
         for (lm in state.allLandmarks) {
+          if (lm.x !in viewMinX..viewMaxX || lm.z !in viewMinZ..viewMaxZ) continue
           val lx = toMapX(lm.x)
           val ly = toMapY(lm.z)
           val installed = lm.customPackId != null || state.installedZones.contains(lm.zone)

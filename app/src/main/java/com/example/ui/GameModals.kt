@@ -748,24 +748,26 @@ fun MapAndZonesModal(
                         if (canvasSize.width <= 0 || canvasSize.height <= 0) return@detectTapGestures
                         val w = canvasSize.width.toFloat()
                         val h = canvasSize.height.toFloat()
-                        val pad = 0.04f
-                        val normX = ((offset.x / w) - pad) / (1f - 2f * pad)
-                        val normZ = ((offset.y / h) - pad) / (1f - 2f * pad)
-                        val worldX = (BanglaWorldCatalog.WORLD_MIN_X + normX * spanX)
+                        // Uniform-scale fit (identical mapping to the canvas draw below,
+                        // so taps land exactly where pins are drawn).
+                        val fitScale = minOf(w / spanX, h / spanZ)
+                        val fitOffX = (w - spanX * fitScale) / 2f
+                        val fitOffY = (h - spanZ * fitScale) / 2f
+                        fun tapToX(wx: Float): Float =
+                          fitOffX + (wx - BanglaWorldCatalog.WORLD_MIN_X) * fitScale
+                        fun tapToY(wz: Float): Float =
+                          fitOffY + (wz - BanglaWorldCatalog.WORLD_MIN_Z) * fitScale
+                        val worldX = (BanglaWorldCatalog.WORLD_MIN_X + (offset.x - fitOffX) / fitScale)
                           .coerceIn(BanglaWorldCatalog.WORLD_MIN_X, BanglaWorldCatalog.WORLD_MAX_X)
-                        val worldZ = (BanglaWorldCatalog.WORLD_MIN_Z + normZ * spanZ)
+                        val worldZ = (BanglaWorldCatalog.WORLD_MIN_Z + (offset.y - fitOffY) / fitScale)
                           .coerceIn(BanglaWorldCatalog.WORLD_MIN_Z, BanglaWorldCatalog.WORLD_MAX_Z)
 
                         // Check if tap hits near a landmark pin
                         val tappedLandmark = state.allLandmarks.minByOrNull { lm ->
-                          val lx = (pad + ((lm.x - BanglaWorldCatalog.WORLD_MIN_X) / spanX) * (1f - 2f * pad)) * w
-                          val ly = (pad + ((lm.z - BanglaWorldCatalog.WORLD_MIN_Z) / spanZ) * (1f - 2f * pad)) * h
-                          kotlin.math.hypot(offset.x - lx, offset.y - ly)
+                          kotlin.math.hypot(offset.x - tapToX(lm.x), offset.y - tapToY(lm.z))
                         }
                         val tappedDistPx = tappedLandmark?.let { lm ->
-                          val lx = (pad + ((lm.x - BanglaWorldCatalog.WORLD_MIN_X) / spanX) * (1f - 2f * pad)) * w
-                          val ly = (pad + ((lm.z - BanglaWorldCatalog.WORLD_MIN_Z) / spanZ) * (1f - 2f * pad)) * h
-                          kotlin.math.hypot(offset.x - lx, offset.y - ly)
+                          kotlin.math.hypot(offset.x - tapToX(lm.x), offset.y - tapToY(lm.z))
                         } ?: Float.MAX_VALUE
 
                         if (tappedLandmark != null && tappedDistPx < 42f) {
@@ -780,32 +782,37 @@ fun MapAndZonesModal(
                 ) {
                   val w = size.width
                   val h = size.height
-                  val pad = 0.04f
-                  fun toX(wx: Float): Float = (pad + ((wx - BanglaWorldCatalog.WORLD_MIN_X) / spanX) * (1f - 2f * pad)) * w
-                  fun toY(wz: Float): Float = (pad + ((wz - BanglaWorldCatalog.WORLD_MIN_Z) / spanZ) * (1f - 2f * pad)) * h
+                  // Uniform-scale fit: x/z use the same scale so shapes are not stretched.
+                  val fitScale = minOf(w / spanX, h / spanZ)
+                  val fitOffX = (w - spanX * fitScale) / 2f
+                  val fitOffY = (h - spanZ * fitScale) / 2f
+                  fun toX(wx: Float): Float = fitOffX + (wx - BanglaWorldCatalog.WORLD_MIN_X) * fitScale
+                  fun toY(wz: Float): Float = fitOffY + (wz - BanglaWorldCatalog.WORLD_MIN_Z) * fitScale
 
                   // Bay of Bengal sea tint
                   drawRect(color = Color(0xFF0A2A3B))
 
                   // Bangladesh Landmass Polygon
                   val bdPath = Path().apply {
-                    moveTo(toX(-140f), toY(-690f))
-                    lineTo(toX(80f), toY(-470f))
-                    lineTo(toX(670f), toY(-450f))
-                    lineTo(toX(530f), toY(50f))
-                    lineTo(toX(780f), toY(360f))
-                    lineTo(toX(720f), toY(1080f))
-                    lineTo(toX(540f), toY(1060f))
-                    lineTo(toX(180f), toY(1095f))
-                    lineTo(toX(-390f), toY(1095f))
-                    lineTo(toX(-560f), toY(40f))
+                    moveTo(toX(-500f), toY(-1000f))
+                    lineTo(toX(300f), toY(-800f))
+                    lineTo(toX(1150f), toY(-800f))
+                    lineTo(toX(900f), toY(-80f))
+                    lineTo(toX(1250f), toY(400f))
+                    lineTo(toX(1100f), toY(1350f))
+                    lineTo(toX(820f), toY(1200f))
+                    lineTo(toX(300f), toY(1500f))
+                    lineTo(toX(-700f), toY(1450f))
+                    lineTo(toX(-1000f), toY(200f))
+                    lineTo(toX(-800f), toY(-400f))
                     close()
                   }
                   drawPath(bdPath, color = Color(0xFF173E2D))
                   drawPath(bdPath, color = BanglaEmerald, style = Stroke(width = 3.5f))
 
                   // Rivers
-                  drawLine(Color(0xFF1E88E5), Offset(toX(-520f), toY(495f)), Offset(toX(260f), toY(495f)), strokeWidth = 14f)
+                  drawLine(Color(0xFF1E88E5), Offset(toX(-1000f), toY(495f)), Offset(toX(500f), toY(495f)), strokeWidth = 14f)
+                  drawLine(Color(0xFF1E88E5), Offset(toX(85f), toY(-1000f)), Offset(toX(85f), toY(-300f)), strokeWidth = 7f)
                   drawLine(Color(0xFF1E88E5), Offset(toX(-240f), toY(227f)), Offset(toX(250f), toY(227f)), strokeWidth = 5f)
                   drawLine(Color(0xFF1E88E5), Offset(toX(310f), toY(-68f)), Offset(toX(620f), toY(-68f)), strokeWidth = 5f)
                   drawLine(Color(0xFF1E88E5), Offset(toX(310f), toY(415f)), Offset(toX(650f), toY(415f)), strokeWidth = 6f)
